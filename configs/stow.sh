@@ -324,7 +324,9 @@ if is_omarchy; then
   done
 
   # Omarchy custom themes — user-authored themes under ~/.config/omarchy/themes/
-  ensure_dir "${HOME}/.config/omarchy/themes"
+  # Extra backgrounds for stock themes go in ~/.config/omarchy/backgrounds/<theme>/;
+  # real directories so stow links each file and backgrounds added locally stay out of the repo
+  ensure_dir "${HOME}/.config/omarchy/themes" "${HOME}/.config/omarchy/backgrounds/flexoki-light"
   stow_package "Omarchy themes" "omarchy-themes"
 
   # Omarchy hooks — post-update.d/voxtype-gpu re-enables Voxtype GPU after upgrades swap it to CPU
