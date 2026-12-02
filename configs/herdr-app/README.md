@@ -2,11 +2,11 @@
 
 The Herdr desktop app (`herdr-app`) owns `~/.config/herdr-app` and replaces its
 shipped layouts and panels on every start. It never writes over these, so they
-are stowed here. Themes go to every machine; `keys.json` and `settings.json`
-go to the Macs only, because Linux Herdr's keys are ctrl-based:
+are stowed here. Themes go to every machine; `settings.json` goes to the Macs
+only. `keys.json` is not kept here: every machine runs Herdr's default keys,
+which Herdr updates on upgrade only while the file is untouched (2026-12-02).
+The printed keys are in `cheatsheets/herdr.html`.
 
-- `keys.json`: every key binding (Herdr's defaults plus Steve's alt keys, kept
-  from the old terminal Herdr)
 - `settings.json`: zoom, sounds, appearance, and the theme (Catppuccin Mocha in
   dark mode, Latte in light)
 - `themes/`: Catppuccin Latte, Frappé, Macchiato and Mocha, each setting the
