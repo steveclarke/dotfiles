@@ -138,8 +138,6 @@ stow_package "Mise" "mise"
 
 stow_package "Ruby" "ruby"
 
-stow_package "Node (default npm packages)" "node"
-
 ensure_dir "${HOME}/.config/zellij"
 stow_package "Zellij" "zellij"
 
