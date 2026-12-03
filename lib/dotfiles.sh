@@ -93,6 +93,24 @@ macos_defaults() {
   defaults write "$@"
 }
 
+# Homebrew 7 ignores formulae from third-party taps until they are trusted.
+# Trusts the taps a Brewfile names: its `tap` lines and the user/tap part of
+# `brew "user/tap/formula"` and `cask "user/tap/cask"` lines. Run before
+# `brew bundle`. Does nothing on a Homebrew without `brew trust`.
+brew_trust_brewfile_taps() {
+  local file="${1:-${DOTFILES_DIR}/Brewfile}"
+  local taps
+  [ -f "$file" ] || return 0
+  brew trust --help >/dev/null 2>&1 || return 0
+  taps=$(sed -nE \
+    -e 's/^[[:space:]]*tap "([^/"]+\/[^/"]+)".*/\1/p' \
+    -e 's/^[[:space:]]*(brew|cask) "([^/"]+\/[^/"]+)\/[^"]+".*/\2/p' \
+    "$file" | sort -u)
+  [ -n "$taps" ] || return 0
+  # shellcheck disable=SC2086 # one tap per word
+  brew trust --tap $taps
+}
+
 # Sudo credential caching helper
 cache_sudo_credentials() {
   if is_macos; then

@@ -13,6 +13,7 @@ cache_sudo_credentials
 installing_banner "Homebrew CLI packages"
 if [[ -f "${DOTFILES_DIR}/Brewfile" ]]; then
   cd "${DOTFILES_DIR}" || exit
+  brew_trust_brewfile_taps "${DOTFILES_DIR}/Brewfile"
   brew bundle --file=Brewfile
   cd - || exit
 else

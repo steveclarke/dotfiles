@@ -5,4 +5,6 @@
     echo 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"'
   ) >>"${HOME}"/.bashrc &&
   eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" &&
+  source "${DOTFILES_DIR}"/lib/dotfiles.sh &&
+  brew_trust_brewfile_taps "${DOTFILES_DIR}/Brewfile" &&
   brew bundle
