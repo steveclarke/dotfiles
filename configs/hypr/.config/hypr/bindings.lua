@@ -35,11 +35,46 @@ if o.dictation_installed and o.dictation_installed() then
   o.bind_hold("F9", "Start dictation (push-to-talk)", "omarchy-dictation start", "Stop dictation (push-to-talk)", "omarchy-dictation stop")
 end
 
--- Caps Lock as a second push-to-talk key, beside Omarchy's Right Alt, so
--- either hand can dictate. Superwhisper's own hold key can't be Caps Lock.
--- code:66 is Caps Lock (evdev 58 + 8); input.lua turns its own job off.
+-- Caps Lock is the push-to-talk key. Superwhisper's own hold key can't be
+-- Caps Lock. code:66 is Caps Lock (evdev 58 + 8); input.lua turns its own
+-- job off.
 if o.dictation_installed and o.dictation_installed() then
   o.bind_hold("code:66", "Start dictation (push-to-talk)", "omarchy-dictation start", "Stop dictation (push-to-talk)", "omarchy-dictation stop", { ignore_mods = true })
+end
+
+-- WORKAROUND (2026-12-03, Steve's yes). Remove it once Omarchy defines
+-- o.dictation_keys: delete this block, then run
+--   superwhisper shortcuts set toggle RightAlt
+-- Left in after that, Right Alt would toggle twice per tap.
+--
+-- Right Alt toggles dictation (tap to start, tap to stop) instead of
+-- Omarchy's hold-to-talk. It fires on the key's release, from the raw key
+-- event, because:
+-- - Superwhisper's Hyprland bridge (~/.config/superwhisper/shortcuts.lua)
+--   treats Right Alt as Omarchy's push-to-talk and stops any recording
+--   started while it is down, as soon as it comes up. Starting on release
+--   leaves nothing for that to stop.
+-- - Superwhisper's own RightAlt shortcut binds nothing until Omarchy hands
+--   its dictation keys over (o.dictation_keys, not in Omarchy as of 4.5).
+-- - A Hyprland release bind on a bare modifier is unreliable; the key event
+--   is the edge Superwhisper's bridge itself relies on.
+-- A Right Alt used with another key (Alt+Tab with the right hand) is not a tap.
+-- Codes are XKB: Right Alt is 108 (evdev 100 + 8). See ~/src/hugo/docs/dictation.md.
+if o.dictation_installed and o.dictation_installed() then
+  hl.unbind("ALT + Alt_R")
+  local right_alt_tap = false
+  hl.on("input.keyboard.key", function(code, _, state)
+    if code == 108 then
+      if state == 1 then
+        right_alt_tap = true
+      elseif state == 0 and right_alt_tap then
+        right_alt_tap = false
+        hl.exec_cmd("omarchy-dictation toggle")
+      end
+    elseif state == 1 then
+      right_alt_tap = false
+    end
+  end)
 end
 
 -- Monitor handoff ----------------------------------------------------------
