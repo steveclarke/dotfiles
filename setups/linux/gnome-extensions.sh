@@ -1,3 +1,8 @@
+# GNOME desktops only (not WSL or a headless box).
+if ! command -v gnome-shell >/dev/null 2>&1; then
+  return 0 2>/dev/null || exit 0
+fi
+
 # Install pipx (python package manager) and gnome-extensions-cli
 sudo apt install -y pipx
 pipx install gnome-extensions-cli --system-site-packages

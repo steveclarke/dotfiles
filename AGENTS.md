@@ -49,3 +49,4 @@ No test suite. Scripts test if commands exist.
 | `setups/` | Post-install config scripts |
 | `install/macos/` | macOS-only installs |
 | `setups/linux/` | Linux-only setup |
+| `windows/` | Windows: PowerShell setup and the WSL2 agents distro (`windows/README.md`) |

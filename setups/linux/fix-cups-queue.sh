@@ -6,6 +6,9 @@
 # Usage: fix-cups-queue.sh <queue-name> <printer-host-or-ip>
 # Example: fix-cups-queue.sh Brother_HL_L3280CDW_series brother-hl-l3280cdw.local
 
+# A by-hand tool: install.sh sources everything in setups/linux/, so do nothing then.
+[[ "${BASH_SOURCE[0]}" != "$0" ]] && return 0
+
 set -euo pipefail
 
 if [[ $# -ne 2 ]]; then
