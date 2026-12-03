@@ -1,6 +1,6 @@
 # Dotfiles
 
-My personal setup scripts for Mac, Linux, and Omarchy machines. Clone the repo, run one command, and you're done.
+My personal setup scripts for Mac, Linux, Omarchy and Windows machines. Clone the repo, run one command, and you're done.
 
 > [!CAUTION]
 > This is my personal config. It makes lots of assumptions about how I like things set up. Feel free to browse and borrow ideas, but don't expect it to work for you out of the box.
@@ -20,6 +20,7 @@ My personal setup scripts for Mac, Linux, and Omarchy machines. Clone the repo, 
 | macOS | 10.15 (Catalina) or later |
 | Linux | Debian-based (Ubuntu, Pop!_OS, etc.) |
 | Arch | Omarchy or vanilla Arch |
+| Windows | 11, with agents in WSL2 (see `windows/README.md`) |
 
 ## Quick Start
 
