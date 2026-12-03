@@ -229,7 +229,7 @@ cleanup_paths "${HOME}/.config/tmux/tmux.conf"
 stow_package "Tmux" "tmux"
 
 # Herdr app — the desktop app owns ~/.config/herdr-app and rewrites most of it, so
-# only Steve's files are stowed: themes/ and layouts/main-right.json everywhere, and
+# only Steve's files are stowed: themes/ and layouts/herdr-right.json everywhere, and
 # settings.json on macOS only.
 # keys.json is never stowed: every machine runs Herdr's default keys, which Herdr
 # keeps current on upgrade only while the file is its own (Steve, 2026-12-02).
