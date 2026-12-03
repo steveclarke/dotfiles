@@ -56,6 +56,7 @@ run_brew() {
     # --no-upgrade: install anything missing, but leave already-installed casks alone.
     # `brew bundle` upgrades outdated dependencies by default.
     if [[ -f "${DOTFILES_DIR}/Brewfile" ]]; then
+      brew_trust_brewfile_taps "${DOTFILES_DIR}/Brewfile"
       brew bundle --no-upgrade --file="${DOTFILES_DIR}/Brewfile"
     fi
 
@@ -64,6 +65,7 @@ run_brew() {
     fi
   else
     cd "${DOTFILES_DIR}" || exit
+    brew_trust_brewfile_taps "${DOTFILES_DIR}/Brewfile"
     brew bundle --no-upgrade
     cd - > /dev/null || exit
   fi

@@ -8,8 +8,6 @@ cask "temurin@21"
 brew "steveclarke/tap/outport"
 brew "steveclarke/tap/scn-cli"
 brew "steveclarke/tap/ninjanizr-cli"
-brew "myunio/tap/unio"
-brew "myunio/tap/outport-app-cli"
 brew "coollabsio/coolify-cli/coolify-cli" # Coolify CLI (`coolify`), first-party
 
 brew "act"
