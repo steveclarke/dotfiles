@@ -9,6 +9,15 @@ The printed keys are in `cheatsheets/herdr.html`.
 
 - `settings.json`: zoom, sounds, appearance, and the theme (Catppuccin Mocha in
   dark mode, Latte in light)
+- `layouts/main-right.json`: Herdr's default layout (`main`, 0.1.19) with the
+  sidebar on the right, titled "Herdr (sidebar right)". Herdr has no sidebar-side
+  setting; its docs move the sidebar by swapping the two children of `root` in a
+  copy of the layout. Pick it, or "Herdr" for the left, from the command palette
+  ("Layout: ...") or Settings › Look; each machine remembers its pick. A copy does
+  not follow Herdr updates: to take a new `main`, duplicate it again
+  (`herdr-app do layout.clone '{"name":"main","as":"main-right-new"}'`), swap the
+  children and the `sheet-left-margin`/`sheet-right-margin` hidden flags, and
+  replace this file.
 - `themes/`: Catppuccin Latte, Frappé, Macchiato and Mocha, each setting the
   terminal palette and every panel colour
 
