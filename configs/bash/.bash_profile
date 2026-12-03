@@ -11,6 +11,21 @@ export PATH="$PATH:/Users/steve/.docker/bin"
 # the mise-managed toolchain. Keep the mise shims ahead of it so dev-stack and
 # agent processes resolve repo-managed Ruby/Node/etc. This runs after
 # /etc/profile, so the prepend wins.
+
+# ~/.local/bin (ud, out, hc, mise on Ubuntu). Ubuntu's ~/.profile adds it, but
+# bash skips ~/.profile when this file exists.
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) PATH="$HOME/.local/bin:$PATH" ;;
+esac
+
+# Linuxbrew, where Ubuntu and WSL machines get outport and process-compose.
+# ~/.bashrc loads it for interactive shells only, so `bash -lc` needs it here.
+# Loaded before the shims block below, which keeps mise's shims first.
+if [[ -x /home/linuxbrew/.linuxbrew/bin/brew ]]; then
+  eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+fi
+
 _mise_shims="$HOME/.local/share/mise/shims"
 if [[ -d "$_mise_shims" ]]; then
   # Move shims to the FRONT — remove any existing occurrence, then prepend — so
