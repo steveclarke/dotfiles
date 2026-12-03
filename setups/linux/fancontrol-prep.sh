@@ -18,6 +18,9 @@
 #
 # The chip NAME is the stable identifier; the index is not. Trust the name.
 
+# A by-hand tool: install.sh sources everything in setups/linux/, so do nothing then.
+[[ "${BASH_SOURCE[0]}" != "$0" ]] && return 0
+
 set -euo pipefail
 
 # Overridable so the rewrite logic can be tested against a copy.

@@ -1,3 +1,6 @@
+# A by-hand tool: install.sh sources everything in setups/linux/, so do nothing then.
+[[ "${BASH_SOURCE[0]}" != "$0" ]] && return 0
+
 source "${HOME}"/.dotfilesrc
 
 # Fan control for MSI MAG B650 TOMAHAWK WIFI (Nuvoton NCT6687D chip).

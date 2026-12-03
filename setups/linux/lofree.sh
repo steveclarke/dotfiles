@@ -1,3 +1,8 @@
+# Only where the hid_apple driver is loaded (not WSL).
+if [ ! -d /sys/module/hid_apple ]; then
+  return 0 2>/dev/null || exit 0
+fi
+
 source "${HOME}"/.dotfilesrc
 
 # The Lofree keyboard I'm using has a quirk when in Windows mode such that the

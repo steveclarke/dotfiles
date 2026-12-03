@@ -10,9 +10,9 @@ Symlinked by `configs/stow.sh` to the system managed-settings path:
 |----------|------|
 | macOS | `/Library/Application Support/ClaudeCode/managed-settings.json` |
 | Linux | `/etc/claude-code/managed-settings.json` |
-| Windows | not wired up (dotfiles doesn't officially support Windows) |
+| Windows | `C:\Program Files\ClaudeCode\managed-settings.json`, linked by `windows/install.ps1` |
 
-Those are root-owned directories, so the symlink is created with `sudo`.
+Those are root-owned directories, so the symlink is created with `sudo` (on Windows, with one admin approval).
 
 This file holds only settings written by hand: permissions, hooks,
 plugins, attribution, env. Claude Code never writes to it.
