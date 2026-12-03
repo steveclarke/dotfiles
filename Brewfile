@@ -80,7 +80,6 @@ brew "rust"
 brew "s3cmd"
 brew "shellcheck"
 brew "starship"
-brew "terraform"
 brew "the_silver_searcher"
 brew "tea"
 brew "tealdeer"  # Replacement for deprecated tldr
