@@ -14,7 +14,7 @@ node = "lts"
 # (first published 2026-10-15), so until 2026-11-14 install it with
 # MISE_NPM_PACKAGE_MANAGER=npm mise install npm:@sunra/cli
 "npm:@sunra/cli" = "latest"
-"npm:@usebruno/cli" = "4.3.0"
+"npm:@usebruno/cli" = "4.4.0"
 # Cloudflare CLI ships only betas; mise "latest" skips prereleases.
 "npm:cf" = "1.0.0-beta.27"
 "npm:hunkdiff" = "latest"
@@ -26,8 +26,8 @@ node = "lts"
 pnpm = "12"
 python = "latest"
 ruby = "4"
-gcloud = "594.0.0"
-kubectl = "1.37.2"
+gcloud = "594.0.1"
+kubectl = "1.37.3"
 sentry-cli = "latest"
 
 [settings]
