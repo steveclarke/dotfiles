@@ -33,8 +33,12 @@ Each script asks for one Windows admin approval (UAC) and is safe to re-run.
 
 ## What `install.ps1` does
 
-- Turns on Developer Mode, which lets a normal user create symlinks, so configs are
-  linked to this repo as stow does on Linux and macOS.
+- Turns on Developer Mode.
+- Links configs to this repo as stow does on Linux and macOS, in the elevated step:
+  Windows refuses to let an elevated process (an SSH login to an admin account, an
+  admin terminal) follow a symlink made without elevation ("untrusted mount point"),
+  while links made elevated work at both levels. A re-run remakes any link not owned
+  by Administrators.
 - Links `claude/managed-settings.json` to `C:\Program Files\ClaudeCode\managed-settings.json`.
 - Installs `winget-packages.json`. Packages already present are left at their version.
 - Installs Claude Code with its native installer and Codex with npm, if missing.

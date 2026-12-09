@@ -7,10 +7,19 @@
 #   powershell -ExecutionPolicy Bypass -File windows\install.ps1
 #
 # Asks for one Windows admin approval (UAC) the first time, to turn on Developer
-# Mode (lets a normal user create symlinks) and to link Claude Code's managed
-# settings into C:\Program Files\ClaudeCode.
+# Mode and to make every link. Links are made elevated because Windows will not
+# let an elevated process (an SSH login to an admin account, an admin terminal)
+# follow a symlink a normal user made: "The path cannot be traversed because it
+# contains an untrusted mount point". Links made elevated work at both levels.
 
-param([switch]$AdminStep)
+param(
+    [switch]$AdminStep,
+    # The signed-in user's folders, passed to the elevated step, which may run
+    # as another account when a standard user is given admin approval.
+    [string]$UserHome,
+    [string]$UserDocs,
+    [string]$UserLocalAppData
+)
 
 $ErrorActionPreference = 'Stop'
 $Dotfiles = Split-Path -Parent $PSScriptRoot
@@ -44,7 +53,7 @@ function Link-Item($src, $dest) {
         }
     }
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
-    # mklink honours Developer Mode; New-Item on PowerShell 5.1 does not.
+    # mklink, since New-Item on PowerShell 5.1 cannot make a file symlink.
     if (Test-Path -LiteralPath $src -PathType Container) {
         $out = cmd /c mklink /D "$dest" "$src" 2>&1
     } else {
@@ -52,6 +61,25 @@ function Link-Item($src, $dest) {
     }
     if ($LASTEXITCODE -ne 0) { throw "mklink failed for ${dest}: $out" }
     Note "linked: $dest"
+}
+
+# Every link this script makes: destination => source.
+function Get-Links($userHome, $docs, $localAppData) {
+    $profileSrc = Join-Path $Dotfiles 'windows\powershell\profile.ps1'
+    [ordered]@{
+        $ManagedDest = $ManagedSrc
+        (Join-Path $docs 'PowerShell\Microsoft.PowerShell_profile.ps1') = $profileSrc
+        (Join-Path $docs 'WindowsPowerShell\Microsoft.PowerShell_profile.ps1') = $profileSrc
+        (Join-Path $userHome '.config\starship.toml') = (Join-Path $Dotfiles 'configs\starship\.config\starship.toml')
+        (Join-Path $localAppData 'nvim') = (Join-Path $Dotfiles 'configs\nvim\.config\nvim')
+    }
+}
+
+# A link that points at $src and was made elevated (owned by Administrators).
+function Test-TrustedLink($dest, $src) {
+    if ((Get-LinkTarget $dest) -ne $src) { return $false }
+    $owner = (Get-Acl -LiteralPath $dest).GetOwner([System.Security.Principal.SecurityIdentifier]).Value
+    return ($owner -eq 'S-1-5-32-544')
 }
 
 function Test-DevMode {
@@ -63,13 +91,16 @@ function Test-DevMode {
 if ($AdminStep) {
     New-Item -Path $DevModeKey -Force | Out-Null
     Set-ItemProperty -Path $DevModeKey -Name AllowDevelopmentWithoutDevLicense -Value 1 -Type DWord
-    New-Item -ItemType Directory -Force -Path $ManagedDir | Out-Null
-    $item = Get-Item -LiteralPath $ManagedDest -Force -ErrorAction SilentlyContinue
-    if ($item -and -not $item.LinkType) {
-        Write-Warning "Not a symlink, leaving alone: $ManagedDest"
-    } elseif ((Get-LinkTarget $ManagedDest) -ne $ManagedSrc) {
-        if ($item) { Remove-Item -LiteralPath $ManagedDest -Force }
-        cmd /c mklink "$ManagedDest" "$ManagedSrc" | Out-Null
+    $links = Get-Links $UserHome $UserDocs $UserLocalAppData
+    foreach ($dest in $links.Keys) {
+        $src = $links[$dest]
+        if (Test-TrustedLink $dest $src) { continue }
+        # A link made unelevated, or pointing elsewhere: made again here.
+        $item = Get-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue
+        if ($item -and $item.LinkType) {
+            if ($item.PSIsContainer) { cmd /c rmdir "$dest" | Out-Null } else { Remove-Item -LiteralPath $dest -Force }
+        }
+        Link-Item $src $dest
     }
     exit 0
 }
@@ -88,16 +119,22 @@ foreach ($line in Get-Content $rc) {
 }
 
 # --- Admin step -----------------------------------------------------------------
-Say 'Developer Mode and Claude Code managed settings'
-if ((Test-DevMode) -and (Get-LinkTarget $ManagedDest) -eq $ManagedSrc) {
+Say 'Developer Mode and links'
+$docs = [Environment]::GetFolderPath('MyDocuments')
+$links = Get-Links $HOME $docs $env:LOCALAPPDATA
+$untrusted = @($links.Keys | Where-Object { -not (Test-TrustedLink $_ $links[$_]) })
+if ((Test-DevMode) -and $untrusted.Count -eq 0) {
     Note 'already set'
 } else {
     Note 'asking Windows for admin approval (UAC)...'
     $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -WindowStyle Hidden `
-        -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-AdminStep')
-    if ($p.ExitCode -ne 0 -or -not (Test-DevMode)) { throw 'The admin step did not finish; nothing can be linked without Developer Mode.' }
+        -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-AdminStep',
+            '-UserHome', "`"$HOME`"", '-UserDocs', "`"$docs`"", '-UserLocalAppData', "`"$env:LOCALAPPDATA`"")
+    if ($p.ExitCode -ne 0 -or -not (Test-DevMode)) { throw 'The admin step did not finish.' }
     Note 'Developer Mode on'
-    if ((Get-LinkTarget $ManagedDest) -eq $ManagedSrc) { Note "linked: $ManagedDest" }
+}
+foreach ($dest in $links.Keys) {
+    if (Test-TrustedLink $dest $links[$dest]) { Note "linked: $dest" } else { throw "Not linked: $dest" }
 }
 
 # --- Packages -------------------------------------------------------------------
@@ -124,15 +161,6 @@ if ($py -and $py.Source -notlike '*WindowsApps*' -and (-not $py3 -or $py3.Source
     Copy-Item $py.Source (Join-Path (Split-Path $py.Source) 'python3.exe')
     Note 'python3.exe added beside python.exe'
 }
-
-# --- Linked configs -------------------------------------------------------------
-Say 'Configs'
-$profileSrc = Join-Path $PSScriptRoot 'powershell\profile.ps1'
-$docs = [Environment]::GetFolderPath('MyDocuments')
-Link-Item $profileSrc (Join-Path $docs 'PowerShell\Microsoft.PowerShell_profile.ps1')
-Link-Item $profileSrc (Join-Path $docs 'WindowsPowerShell\Microsoft.PowerShell_profile.ps1')
-Link-Item (Join-Path $Dotfiles 'configs\starship\.config\starship.toml') (Join-Path $HOME '.config\starship.toml')
-Link-Item (Join-Path $Dotfiles 'configs\nvim\.config\nvim') (Join-Path $env:LOCALAPPDATA 'nvim')
 
 # --- Git ------------------------------------------------------------------------
 Say 'Git'
