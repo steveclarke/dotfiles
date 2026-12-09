@@ -8,6 +8,7 @@ toolchains (mise, Ruby, Docker) work as they do on Linux.
 |------|--------------|
 | `install.ps1` | Developer Mode, packages, links, git config, Claude Code and Codex |
 | `winget-packages.json` | The package list, in `winget import` format (`winget export` writes the same) |
+| `winget-packages-machine.json` | The command-line tools, installed for all users (`"Scope": "machine"`) |
 | `powershell/profile.ps1` | PowerShell profile: `hugo`, the shell aliases, starship, zoxide |
 | `wsl-agents.ps1` | Builds the WSL2 agents distro |
 | `wsl-agents-setup.sh` | Root half of `wsl-agents.ps1`, run inside the distro |
@@ -40,7 +41,10 @@ Each script asks for one Windows admin approval (UAC) and is safe to re-run.
   while links made elevated work at both levels. A re-run remakes any link not owned
   by Administrators.
 - Links `claude/managed-settings.json` to `C:\Program Files\ClaudeCode\managed-settings.json`.
-- Installs `winget-packages.json`. Packages already present are left at their version.
+- Installs `winget-packages.json`, and `winget-packages-machine.json` (the command-line
+  tools: rg, fd, jq, delta, lazygit, zoxide, op, bun) for all users in the elevated step,
+  so their links in `C:\Program Files\WinGet\Links` work in admin sessions too.
+  Packages already present are left at their version.
 - Installs Claude Code with its native installer and Codex with npm, if missing.
 - Adds `python3.exe` beside `python.exe`; otherwise `python3` is the Microsoft Store stub.
 - Links the PowerShell profile (PowerShell 7 and Windows PowerShell 5.1 share it),

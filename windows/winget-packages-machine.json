@@ -1,0 +1,23 @@
+{
+  "$schema": "https://aka.ms/winget-packages.schema.2.0.json",
+  "Sources": [
+    {
+      "SourceDetails": {
+        "Name": "winget",
+        "Argument": "https://cdn.winget.microsoft.com/cache",
+        "Identifier": "Microsoft.Winget.Source_8wekyb3d8bbwe",
+        "Type": "Microsoft.PreIndexed.Package"
+      },
+      "Packages": [
+        { "PackageIdentifier": "AgileBits.1Password.CLI", "Scope": "machine" },
+        { "PackageIdentifier": "jqlang.jq", "Scope": "machine" },
+        { "PackageIdentifier": "BurntSushi.ripgrep.MSVC", "Scope": "machine" },
+        { "PackageIdentifier": "sharkdp.fd", "Scope": "machine" },
+        { "PackageIdentifier": "dandavison.delta", "Scope": "machine" },
+        { "PackageIdentifier": "JesseDuffield.lazygit", "Scope": "machine" },
+        { "PackageIdentifier": "ajeetdsouza.zoxide", "Scope": "machine" },
+        { "PackageIdentifier": "Oven-sh.Bun", "Scope": "machine" }
+      ]
+    }
+  ]
+}

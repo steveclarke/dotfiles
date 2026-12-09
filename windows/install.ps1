@@ -7,10 +7,12 @@
 #   powershell -ExecutionPolicy Bypass -File windows\install.ps1
 #
 # Asks for one Windows admin approval (UAC) the first time, to turn on Developer
-# Mode and to make every link. Links are made elevated because Windows will not
-# let an elevated process (an SSH login to an admin account, an admin terminal)
-# follow a symlink a normal user made: "The path cannot be traversed because it
-# contains an untrusted mount point". Links made elevated work at both levels.
+# Mode, make every link and install the command-line tools for all users. Windows
+# will not let an elevated process (an SSH login to an admin account, an admin
+# terminal) follow a symlink a normal user made: "The path cannot be traversed
+# because it contains an untrusted mount point". Links made elevated work at both
+# levels, and so do the links winget makes for tools installed machine-wide
+# (winget-packages-machine.json); per-user installs would be linked unelevated.
 
 param(
     [switch]$AdminStep,
@@ -27,6 +29,7 @@ $ManagedDir = Join-Path $env:ProgramFiles 'ClaudeCode'
 $ManagedSrc = Join-Path $Dotfiles 'claude\managed-settings.json'
 $ManagedDest = Join-Path $ManagedDir 'managed-settings.json'
 $DevModeKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
+$MachinePackages = Join-Path $PSScriptRoot 'winget-packages-machine.json'
 
 function Say($msg) { Write-Host "==> $msg" -ForegroundColor Cyan }
 function Note($msg) { Write-Host "    $msg" }
@@ -82,6 +85,13 @@ function Test-TrustedLink($dest, $src) {
     return ($owner -eq 'S-1-5-32-544')
 }
 
+# Machine-wide packages from winget-packages-machine.json not yet installed.
+function Get-MissingMachinePackages {
+    $ids = (Get-Content $MachinePackages -Raw | ConvertFrom-Json).Sources[0].Packages.PackageIdentifier
+    $installed = winget list --scope machine --source winget --disable-interactivity --accept-source-agreements | Out-String
+    @($ids | Where-Object { $installed -notmatch [regex]::Escape($_) })
+}
+
 function Test-DevMode {
     $v = Get-ItemProperty -Path $DevModeKey -Name AllowDevelopmentWithoutDevLicense -ErrorAction SilentlyContinue
     return ($v -and $v.AllowDevelopmentWithoutDevLicense -eq 1)
@@ -102,6 +112,8 @@ if ($AdminStep) {
         }
         Link-Item $src $dest
     }
+    winget import --import-file $MachinePackages `
+        --no-upgrade --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Null
     exit 0
 }
 
@@ -119,11 +131,11 @@ foreach ($line in Get-Content $rc) {
 }
 
 # --- Admin step -----------------------------------------------------------------
-Say 'Developer Mode and links'
+Say 'Developer Mode, links and machine-wide tools'
 $docs = [Environment]::GetFolderPath('MyDocuments')
 $links = Get-Links $HOME $docs $env:LOCALAPPDATA
 $untrusted = @($links.Keys | Where-Object { -not (Test-TrustedLink $_ $links[$_]) })
-if ((Test-DevMode) -and $untrusted.Count -eq 0) {
+if ((Test-DevMode) -and $untrusted.Count -eq 0 -and (Get-MissingMachinePackages).Count -eq 0) {
     Note 'already set'
 } else {
     Note 'asking Windows for admin approval (UAC)...'
@@ -136,6 +148,9 @@ if ((Test-DevMode) -and $untrusted.Count -eq 0) {
 foreach ($dest in $links.Keys) {
     if (Test-TrustedLink $dest $links[$dest]) { Note "linked: $dest" } else { throw "Not linked: $dest" }
 }
+$missing = Get-MissingMachinePackages
+if ($missing.Count) { throw "Not installed machine-wide: $($missing -join ', ')" }
+Note 'command-line tools installed for all users'
 
 # --- Packages -------------------------------------------------------------------
 Say 'Packages (winget)'
