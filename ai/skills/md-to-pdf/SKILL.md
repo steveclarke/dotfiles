@@ -1,6 +1,6 @@
 ---
 name: md-to-pdf
-description: "Renders a Markdown file to a PDF in one house style: page numbers with the file name in the footer, highlighted code, Mermaid diagrams and KaTeX math. Use when asked for a PDF from Markdown, or before printing Markdown."
+description: "Renders a Markdown file to a PDF in one house style: page numbers with the file name in the footer, highlighted code, Mermaid diagrams and KaTeX math. Use when asked for a PDF of Markdown that stays Markdown (notes, runbooks, READMEs), or before printing such a file. Not for a document a person reads, such as a memo, design, proposal or report: write those in Typst with the doc-writer skill."
 ---
 
 # Markdown to PDF
