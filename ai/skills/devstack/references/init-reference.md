@@ -149,6 +149,8 @@ computed:
     depends_on:
       postgres:
         condition: process_healthy
+      migrate:
+        condition: process_completed_successfully
     readiness_probe:
       exec:
         command: "curl -sf ${HEALTH_CHECK_URL}"
@@ -159,6 +161,38 @@ computed:
 
 The service name in `${rails.url:direct}` should match your outport service
 (e.g., `${web.url:direct}` if the service is named `web`).
+
+### Migrations on Start
+A pull that brings new migrations otherwise leaves the stack failing on
+pending migrations. A one-shot `migrate` process runs them once postgres is
+healthy, and rails (plus any job worker process that loads the app) waits for
+it with `process_completed_successfully`. One query decides, so Rails boots
+only when something is pending; with nothing pending it adds well under a
+second. A database that does not exist yet is left to `bin/setup`. The
+schema dump is put back afterwards unless the checkout has its own migration,
+so a pull leaves the working tree clean. Adjust the database name, user and
+service, and use `db/schema.rb` if the project dumps Ruby:
+
+```yaml
+  migrate:
+    command: |
+      db_name=myapp_development db_user=postgres db_service=postgres
+      applied=$(docker compose exec -T "$db_service" psql -U "$db_user" -d "$db_name" -tAc "SELECT version FROM schema_migrations" 2>/dev/null) \
+        || { echo "No development database yet: bin/setup makes it"; exit 0; }
+      pending=$(comm -23 <(ls db/migrate | grep -o '^[0-9]*' | sort) <(sort <<<"$applied"))
+      [ -z "$pending" ] && { echo "No pending migrations"; exit 0; }
+      echo "Pending migrations:" $pending
+      local_changes=$(git status --porcelain -- db/migrate db/structure.sql)
+      eval "$(mise activate bash)" && bin/rails db:migrate || exit 1
+      [ -z "$local_changes" ] && git checkout -- db/structure.sql
+      exit 0
+    depends_on:
+      postgres:
+        condition: process_healthy
+```
+
+A failed migration leaves rails skipped, with the error in `bin/dev logs migrate`.
+After a pull with the stack already running, `bin/dev restart migrate` runs it again.
 
 **Rails host authorization:** If the project uses outport's `.test` domain
 routing, Rails 8+ will block requests with "Blocked host" errors. Add this

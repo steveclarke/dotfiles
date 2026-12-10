@@ -72,7 +72,7 @@ No need to re-run bin/setup unless dependencies changed.
 **Symptom:** Rails shows "Completed" or "Not Ready" in status.
 **Check:** `bin/dev logs rails` — look for the error.
 **Common causes:**
-- Pending migrations: `bin/rails db:migrate`
+- Pending migrations: `bin/dev restart migrate` (or `bin/rails db:migrate` in a stack without the migrate step)
 - Stale PID file: `rm -f tmp/pids/server.pid`
 - Port in use: `lsof -i :$PORT`
 
