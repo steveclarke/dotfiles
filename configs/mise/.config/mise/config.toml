@@ -29,6 +29,7 @@ ruby = "4"
 gcloud = "594.0.1"
 kubectl = "1.37.3"
 sentry-cli = "latest"
+typst = "0.15.1"
 
 [settings]
 # Skip mise's new-release quarantine for Claude Code and Codex — always take
