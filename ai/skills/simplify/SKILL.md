@@ -25,6 +25,15 @@ only:
 - Test noise
 - Hand-rolled code for what the platform or framework already provides (a browser API, CSS, a component or helper the project already depends on)
 
+In UI code, also look for:
+
+- Data fetched on mount that the page or a prop could already carry
+- A write followed by a full page or data reload instead of using the response
+- Props copied into local state and kept in step with a watcher
+- Heavy per-row components (menus, pickers, dialogs) mounted before they are opened
+- JavaScript doing what CSS can (layout, show and hide, hover, transitions)
+- A success message that repeats what the screen already shows
+
 Before improving a piece of new code, ask whether it needs to exist at all: code that can go without changing what the user sees is deleted, not polished.
 
 Do **not** churn design or public APIs unless the diff itself created the
