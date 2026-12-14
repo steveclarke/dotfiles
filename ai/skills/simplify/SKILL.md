@@ -23,6 +23,9 @@ only:
 - Premature generalization
 - Patterns inconsistent with the surrounding code
 - Test noise
+- Hand-rolled code for what the platform or framework already provides (a browser API, CSS, a component or helper the project already depends on)
+
+Before improving a piece of new code, ask whether it needs to exist at all: code that can go without changing what the user sees is deleted, not polished.
 
 Do **not** churn design or public APIs unless the diff itself created the
 problem. If a change needs judgment rather than being clearly correct,
