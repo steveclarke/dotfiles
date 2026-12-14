@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: inertia-diff
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Diff mode on a Rails, Inertia and Vue app. The pass removes what the branch hand-built: an on-mount
+  fetch for data the page already has (and the JSON endpoint behind it), a prop copied into state
+  with a watcher, a write followed by a full reload, hover tracked in JavaScript, a heavy per-row
+  menu mounted before it opens, and a toast that repeats the row. Problems already on main outside
+  the diff are left alone, and the report is short.

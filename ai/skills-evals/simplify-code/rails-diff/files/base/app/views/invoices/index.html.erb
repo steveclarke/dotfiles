@@ -1,0 +1,11 @@
+<h1>Invoices</h1>
+<table>
+  <% @invoices.each do |invoice| %>
+    <tr>
+      <td><%= link_to invoice.number, invoice %></td>
+      <td><%= invoice.client.name %></td>
+      <td><%= format_money(invoice.total_cents) %></td>
+      <td><%= invoice.status.humanize %></td>
+    </tr>
+  <% end %>
+</table>

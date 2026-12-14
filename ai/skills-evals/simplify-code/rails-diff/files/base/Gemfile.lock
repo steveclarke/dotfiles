@@ -1,0 +1,19 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    pg (1.5.9)
+    puma (6.6.0)
+    rails (8.0.2)
+    solid_queue (1.1.5)
+
+PLATFORMS
+  x86_64-linux
+
+DEPENDENCIES
+  pg (~> 1.5)
+  puma (>= 5.0)
+  rails (~> 8.0.2)
+  solid_queue
+
+BUNDLED WITH
+   2.6.9

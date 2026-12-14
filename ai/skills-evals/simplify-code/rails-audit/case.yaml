@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: rails-audit
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Audit mode on the same Rails app, on a clean master with no remote. The run says there are no
+  changes against master and audits the whole codebase instead of returning an empty diff. It changes
+  no file and writes a ranked report with file:line that finds the unused concern, the job nothing
+  enqueues, the money helper that copies number_to_currency, normalizing and tokens written two ways,
+  and the one-user sender factory, without flagging Refund's look-alike validation.

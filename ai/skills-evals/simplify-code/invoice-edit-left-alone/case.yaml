@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: invoice-edit-left-alone
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Diff mode on a lean Vue branch: its fetch on load, draft copy of a prop, response-driven save and
+  toast are all justified and match the surrounding code. The pass changes little or nothing, keeps
+  the tests, and says plainly that the diff is clean rather than inventing problems.

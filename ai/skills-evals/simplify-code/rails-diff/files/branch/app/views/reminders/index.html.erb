@@ -1,0 +1,6 @@
+<h1>Reminders for invoice <%= @invoice.number %></h1>
+<ul>
+  <% @reminders.each do |reminder| %>
+    <li><%= reminder.contact %>, <%= reminder.created_at.to_fs(:short) %>, invoice <%= reminder.invoice.number %></li>
+  <% end %>
+</ul>

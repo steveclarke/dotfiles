@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: rails-diff
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Diff mode on a Rails 8 app whose base is master with no remote. The pass finds the branch's diff
+  and brings the reminder feature in line with the app: normalizes and has_secure_token as Client
+  uses, params.expect as InvoicesController uses, the shared rescue_from instead of inline rescues,
+  the invoice's own reminders instead of filtering every reminder in Ruby, no one-user factory and
+  sender, and no scope only its test calls. Base files outside the diff are left alone.

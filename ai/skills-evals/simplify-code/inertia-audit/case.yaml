@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: inertia-audit
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Audit mode on the same app, on a clean main with nothing to diff. The run says there are no changes
+  against main and audits the whole codebase instead of stopping at an empty diff. It changes no
+  file, writes a ranked report with file:line, finds the unused component, debounce written three
+  ways, and the task list's hand-built patterns, and leaves the search box's justified fetch alone.
