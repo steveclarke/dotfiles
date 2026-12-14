@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Prints what simplify-code should review, run from inside the repo: the branch's changes against its
+# base (mode: diff), nothing to review (mode: audit), or a base it could not find (mode: unknown).
+# Usage: scope [base-branch]
+set -uo pipefail
+git rev-parse --git-dir >/dev/null 2>&1 || { echo "mode: audit"; echo "why: not a git repository"; exit 0; }
+
+base=${1:-} how="named"
+[ -n "$base" ] || { base=$(gh pr view --json baseRefName -q .baseRefName 2>/dev/null) && how="the PR's base"; }
+[ -n "$base" ] || { base=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null) && how="origin/HEAD"; }
+if [ -z "$base" ]; then
+  for b in main master; do
+    git rev-parse --verify --quiet "$b" >/dev/null && { base=$b how="local $b (no PR, no origin/HEAD)"; break; }
+  done
+fi
+if [ -n "$base" ] && ! git rev-parse --verify --quiet "$base" >/dev/null; then
+  git rev-parse --verify --quiet "origin/$base" >/dev/null && base="origin/$base"
+fi
+if [ -z "$base" ] || ! git rev-parse --verify --quiet "$base" >/dev/null; then
+  echo "mode: unknown"
+  echo "why: no base branch found (tried the PR, origin/HEAD, main and master); run: scope <base-branch>"
+  exit 1
+fi
+fork=$(git merge-base "$base" HEAD) || { echo "mode: unknown"; echo "why: $base and HEAD share no history"; exit 1; }
+short=$(git rev-parse --short "$fork")
+tracked=$(git diff --name-only "$fork" | wc -l)
+untracked=$(git ls-files --others --exclude-standard | wc -l)
+
+echo "base: $base, from $how"
+echo "branch: $(git branch --show-current || echo detached)"
+echo "changed since $short: $tracked tracked files, $untracked untracked"
+if [ $((tracked + untracked)) -gt 0 ]; then
+  echo "mode: diff"
+  echo "read: git diff $short; git ls-files --others --exclude-standard"
+else
+  echo "mode: audit"
+  echo "why: no changes against $base"
+fi
