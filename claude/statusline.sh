@@ -16,16 +16,16 @@ sep="${dim} │ ${reset}"
 # context and weekly limit first, then model, git, and the folder last.
 parts=()
 
-if [ -n "$used" ]; then
-  pct=$(printf '%.0f' "$used")
-  if [ "$pct" -ge 80 ]; then colour=$red; elif [ "$pct" -ge 50 ]; then colour=$yellow; else colour=$green; fi
-  parts+=("${colour}ctx ${pct}%${reset}")
-fi
-
 if [ -n "$week" ]; then
   wpct=$(printf '%.0f' "$week")
   if [ "$wpct" -ge 80 ]; then colour=$red; elif [ "$wpct" -ge 50 ]; then colour=$yellow; else colour=$green; fi
   parts+=("${colour}wk ${wpct}%${reset}")
+fi
+
+if [ -n "$used" ]; then
+  pct=$(printf '%.0f' "$used")
+  if [ "$pct" -ge 80 ]; then colour=$red; elif [ "$pct" -ge 50 ]; then colour=$yellow; else colour=$green; fi
+  parts+=("${colour}ctx ${pct}%${reset}")
 fi
 
 if [ -n "$model" ]; then
