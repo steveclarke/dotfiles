@@ -81,7 +81,6 @@ brew "s3cmd"
 brew "shellcheck"
 brew "starship"
 brew "the_silver_searcher"
-brew "gitea-cli"  # gt, Gitea's official CLI; replaced the archived tea
 brew "tealdeer"  # Replacement for deprecated tldr
 brew "tmux"
 brew "todoist-cli"
