@@ -17,8 +17,7 @@ node = "lts"
 # gt, Gitea's official CLI (replaced the archived tea). Released on gitea.com, which mise
 # reaches through its forgejo backend; the release binary is renamed to gt.
 "forgejo:gitea/cli" = { version = "latest", api_url = "https://gitea.com/api/v1", bin = "gt" }
-# Cloudflare CLI ships only betas; mise "latest" skips prereleases.
-"npm:cf" = "1.0.0-beta.27"
+"npm:cf" = "latest"
 "npm:hunkdiff" = "latest"
 "npm:playwright" = "latest"
 "npm:skills" = "latest"
@@ -28,8 +27,8 @@ node = "lts"
 pnpm = "12"
 python = "latest"
 ruby = "4"
-gcloud = "594.0.1"
-kubectl = "1.37.3"
+gcloud = "596.0.0"
+kubectl = "1.37.4"
 sentry-cli = "latest"
 typst = "0.15.1"
 
