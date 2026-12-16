@@ -9,5 +9,10 @@
     "crossnote": "^0.9.15",
     "gray-matter": "^4.0.3",
     "he": "^1.2.0"
+  },
+  "overrides": {
+    "crossnote": {
+      "markdown-it": "~15.0.3"
+    }
   }
 }

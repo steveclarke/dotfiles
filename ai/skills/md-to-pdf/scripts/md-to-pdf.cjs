@@ -16,6 +16,11 @@
  * NOTE: This file is .cjs (CommonJS) on purpose. Crossnote's ESM build has a
  * broken extensionless import (`bit-field/lib/render`) that modern Node
  * rejects. Its CJS build works fine because `require()` resolves extensions.
+ *
+ * package.json pins crossnote's markdown-it to 15.0.x: markdown-it 15.1 makes
+ * `utils` non-extensible, and crossnote 0.9.47 assigns to it on init
+ * ("Cannot add property assign, object is not extensible"). Drop the override
+ * once a crossnote release stops doing that.
  */
 
 const { readFileSync, writeFileSync, mkdtempSync, unlinkSync, copyFileSync, existsSync } = require("fs")
