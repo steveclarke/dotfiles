@@ -5,7 +5,7 @@ description: "Lands a branch the way the repo says to: finds the project's own r
 
 # Ship
 
-Each project has its own written path for landing work: how it is reviewed, which checks run and when, who merges. This skill finds that path and follows it. It adds no gates of its own.
+Each project has its own written path for landing work: how it is reviewed, which checks run and when, who merges. This skill finds that path and follows it. It adds one check of its own: a design pass on interface changes (step 4).
 
 1. Confirm the branch is not the default branch and holds only this work (`git status`, and `git log --oneline` against the default branch; `origin/HEAD` can be unset, so fall back to `origin/main`).
 2. Read the repo's `AGENTS.md` or `CLAUDE.md` and any review, CI or PR skill it names, including a finalize checklist, and follow that path exactly: its review skill, its check command run on the pushed commit, its PR conventions and who merges.
