@@ -330,6 +330,11 @@ if is_omarchy; then
   ensure_dir "${HOME}/.config/omarchy/hooks/post-update.d"
   cleanup_paths "${HOME}/.config/omarchy/hooks/post-update" "${HOME}/.config/omarchy/hooks/post-update.d/voxtype-gpu"
   stow_package "Omarchy hooks" "omarchy-hooks"
+
+  # makepkg — puts Arch's python ahead of mise's, so AUR packages build
+  ensure_dir "${HOME}/.config/pacman"
+  cleanup_paths "${HOME}/.config/pacman/makepkg.conf"
+  stow_package "makepkg" "pacman"
 fi
 
 # =============================================================================
