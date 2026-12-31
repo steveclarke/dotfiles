@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+# gh, signed in for the owner of the repository a command is about.
+#
+# A fine-grained GitHub token covers one owner, and gh keeps one token per
+# user. gh's own answer to several sign-ins is GH_CONFIG_DIR, so each owner has
+# a folder, ~/.config/gh-owners/<owner>, and this sets GH_CONFIG_DIR from the
+# command, then runs the real gh. mise puts it first (configs/mise, `gh`).
+#
+# It changes nothing when ~/.config/gh-owners does not exist, or when the caller
+# set GH_TOKEN, GITHUB_TOKEN or GH_CONFIG_DIR. An owner with no folder, and a
+# command about no repository, use gh's normal sign-in. README.md has the rules.
+
+owners=${GH_OWNERS_DIR:-$HOME/.config/gh-owners}
+self=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+
+# The gh mise installed, then any other on PATH that is not this file or a shim.
+real_gh() {
+  local candidate dir IFS=:
+  if [ -n "${GH_BY_OWNER_REAL:-}" ]; then printf '%s' "$GH_BY_OWNER_REAL"; return; fi
+  for candidate in "${MISE_DATA_DIR:-$HOME/.local/share/mise}"/installs/gh/latest/gh_*/bin/gh; do
+    [ -x "$candidate" ] && { printf '%s' "$candidate"; return; }
+  done
+  for dir in $PATH /opt/homebrew/bin /home/linuxbrew/.linuxbrew/bin /usr/local/bin /usr/bin; do
+    case $dir in */mise/shims | "$self" | '') continue ;; esac
+    [ -x "$dir/gh" ] && ! [ "$dir/gh" -ef "$self/gh" ] && { printf '%s' "$dir/gh"; return; }
+  done
+}
+
+real=$(real_gh)
+[ -n "$real" ] || { echo "gh: the real gh is not installed (looked in mise and on PATH)" >&2; exit 127; }
+
+if ! [ -d "$owners" ] || [ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}${GH_CONFIG_DIR:-}" ]; then
+  exec "$real" "$@"
+fi
+
+shopt -s nocasematch
+name='[A-Za-z0-9][A-Za-z0-9-]*'
+owner=
+
+# OWNER/REPO, HOST/OWNER/REPO or a github.com address: sets owner.
+from_repo() {
+  local re_url="github\.com(:[0-9]+)?[:/]+($name)(/|\$)" re_slug="^($name)/[A-Za-z0-9._-]+\$"
+  if [[ $1 =~ $re_url ]]; then owner=${BASH_REMATCH[2]}
+  elif [[ $1 =~ $re_slug ]]; then owner=${BASH_REMATCH[1]}
+  else return 1; fi
+}
+
+# GH_REPO, or the repository of the current folder, chosen as gh chooses it.
+from_folder() {
+  local key value remote best='' rank=0 this
+  if [ -n "${GH_REPO:-}" ]; then from_repo "$GH_REPO"; return; fi
+  while read -r key value; do
+    remote=${key#remote.}; remote=${remote%.*}
+    case $key in
+      *.gh-resolved)
+        [ "$value" = base ] || { from_repo "$value" && return; }
+        this=9 ;;
+      *.url)
+        case $remote in upstream) this=3 ;; github) this=2 ;; origin) this=1 ;; *) this=0 ;; esac
+        [[ $value =~ github\.com ]] || continue ;;
+    esac
+    if [ "$this" -gt "$rank" ] || [ -z "$best" ]; then best=$remote; rank=$this; fi
+  done < <(git config --get-regexp '^remote\..*\.(url|gh-resolved)$' 2>/dev/null)
+  [ -n "$best" ] && from_repo "$(git config --get "remote.$best.url")"
+}
+
+# Search words and GraphQL text: repo:o/r, org:o, user:o, owner: "o", organization(login: "o").
+from_text() {
+  local re_word="(^|[^a-z])(repo|org|user):\"?($name)" re_graph="(owner|login)[\"']?[[:space:]]*:[[:space:]]*\\\\?\"($name)"
+  if [[ $1 =~ $re_word ]]; then owner=${BASH_REMATCH[3]}
+  elif [[ $1 =~ $re_graph ]]; then owner=${BASH_REMATCH[2]}
+  else return 1; fi
+}
+
+for_api() {
+  local path='' skip='' arg text='' re="^(https://api\.github\.com)?/?(repos|orgs|users)/($name)" field="^(owner|org|organization|login)=($name)\$"
+  for arg in "$@"; do
+    if [ -n "$skip" ]; then
+      [ "$skip" = field ] && { [[ $arg =~ $field ]] && owner=${BASH_REMATCH[2]}; text="$text $arg"; }
+      skip=; continue
+    fi
+    case $arg in
+      -f | -F | --field | --raw-field) skip=field ;;
+      --field=* | --raw-field=*) arg=${arg#*=}; [[ $arg =~ $field ]] && owner=${BASH_REMATCH[2]}; text="$text $arg" ;;
+      -X | --method | -H | --header | -q | --jq | -t | --template | --input | --cache | --hostname | -p | --preview) skip=value ;;
+      -*) ;;
+      *) [ -n "$path" ] || path=$arg ;;
+    esac
+  done
+  case $path in
+    *'{owner}'* | *:owner*) owner=; from_folder ;;
+    graphql) [ -n "$owner" ] || from_text "$text" || { [[ $text == *'{owner}'* ]] && from_folder; } ;;
+    *) if [[ $path =~ $re ]]; then owner=${BASH_REMATCH[3]}; else owner=; from_text "$path $text"; fi ;;
+  esac
+}
+
+# Every other command: -R, then an address given as an argument, then the folder.
+for_command() {
+  local arg take='' plain='' address='' flagged=
+  for arg in "$@"; do
+    case $take in
+      repo) take=; flagged=$arg; continue ;;
+      owner) take=; flagged=$arg/x; continue ;;
+      text) take=; continue ;;
+    esac
+    case $arg in
+      -R | --repo) take=repo ;;
+      --repo=*) flagged=${arg#*=} ;;
+      -R?*) flagged=${arg#-R} ;;
+      --owner | --org) take=owner ;;
+      --owner=* | --org=*) flagged=${arg#*=}/x ;;
+      # Text that may itself hold an address or a flag.
+      -b | --body | --title | --notes | --subject | -q | --jq | --template | -F | --body-file | --notes-file) take=text ;;
+      -t) take=text ;;
+      -*) ;;
+      https://github.com/*) [ -n "$address" ] || address=$arg ;;
+      *) plain="$plain$arg"$'\n' ;;
+    esac
+  done
+  if [ -n "$flagged" ]; then from_repo "$flagged"; return; fi
+  if [ -n "$address" ]; then from_repo "$address"; return; fi
+  case $1 in
+    search) from_text "$plain"; return ;;
+    repo)
+      # `gh repo view o/r`, `clone o/r`, `list o`. Without one, list and clone are about the signed-in person.
+      arg=$(printf '%s' "$plain" | sed -n 3p)
+      if [ -n "$arg" ]; then
+        from_repo "$arg" || { [ "${2:-}" = list ] && from_repo "$arg/x"; }
+        [ -n "$owner" ] && return
+      fi
+      case ${2:-} in list | clone | create) return ;; esac ;;
+    gist | ssh-key | gpg-key | config | alias | extension | status | org | codespace | completion | version | --version | help | --help) return ;;
+  esac
+  from_folder
+}
+
+# git asks with the repository's path when credential.useHttpPath is on.
+git_credential() {
+  local line input='' host='' path='' folder=
+  while IFS= read -r line && [ -n "$line" ]; do
+    input=$input$line$'\n'
+    case $line in host=*) host=${line#*=} ;; path=*) path=${line#*=} ;; esac
+  done
+  [ "$host" = github.com ] && from_repo "github.com/$path" && folder=$(folder_of "$owner")
+  [ -n "$folder" ] && export GH_CONFIG_DIR=$folder
+  printf '%s\n' "$input" | "$real" "$@"
+  exit
+}
+
+# The owner's sign-in folder, whatever case the owner was typed in.
+folder_of() {
+  local folder
+  for folder in "$owners"/*/; do
+    folder=${folder%/}
+    [[ ${folder##*/} == "$1" ]] && [ -f "$folder/hosts.yml" ] && { printf '%s' "$folder"; return; }
+  done
+}
+
+case ${1:-} in
+  '') exec "$real" ;;
+  api) shift; for_api "$@"; set -- api "$@" ;;
+  auth)
+    case ${2:-} in
+      git-credential) [ "${3:-}" = get ] && git_credential "$@" ;;
+      token) from_folder ;;
+    esac ;;
+  *) for_command "$@" ;;
+esac
+
+if [ -n "$owner" ]; then
+  folder=$(folder_of "$owner")
+  [ -z "$folder" ] || export GH_CONFIG_DIR=$folder
+fi
+
+# Fine-grained tokens cannot call the Checks API, which `gh pr checks` needs. pr-checks reads the same checks from
+# commit statuses and Actions jobs. Delete this and pr-checks when GitHub closes the gap (README.md, "Checks").
+if [ "${1:-} ${2:-}" = 'pr checks' ] && [[ " $* " != *' --web '* && " $* " != *' --help '* ]]; then
+  for python in /opt/homebrew/bin/python3 /usr/bin/python3; do
+    [ -x "$python" ] && { shift 2; GH_BY_OWNER_REAL=$real exec "$python" -I "$self/pr-checks" "$@"; }
+  done
+fi
+if [[ "$*" == *statusCheckRollup* ]]; then
+  "$real" "$@"; code=$?
+  [ "$code" = 0 ] || echo "gh: this token cannot read statusCheckRollup; use: gh pr checks <number> --json name,state,bucket,link" >&2
+  exit "$code"
+fi
+exec "$real" "$@"
