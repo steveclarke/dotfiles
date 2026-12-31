@@ -29,17 +29,21 @@ real_gh() {
 real=$(real_gh)
 [ -n "$real" ] || { echo "gh: the real gh is not installed (looked in mise and on PATH)" >&2; exit 127; }
 
-if ! [ -d "$owners" ] || [ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}${GH_CONFIG_DIR:-}" ]; then
+# A sign-in file that holds a token; `gh auth logout` leaves an empty one behind.
+has_sign_in() { [ -f "$1/hosts.yml" ] && [[ $(<"$1/hosts.yml") == *oauth_token:* ]]; }
+
+active=
+for folder in "$owners"/*/; do has_sign_in "${folder%/}" && { active=1; break; }; done
+if [ -z "$active" ] || [ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}${GH_CONFIG_DIR:-}" ]; then
   exec "$real" "$@"
 fi
 
-shopt -s nocasematch
 name='[A-Za-z0-9][A-Za-z0-9-]*'
 owner=
 
 # OWNER/REPO, HOST/OWNER/REPO or a github.com address: sets owner.
 from_repo() {
-  local re_url="github\.com(:[0-9]+)?[:/]+($name)(/|\$)" re_slug="^($name)/[A-Za-z0-9._-]+\$"
+  local re_url="[Gg]it[Hh]ub\.com(:[0-9]+)?[:/]+($name)(/|\$)" re_slug="^($name)/[A-Za-z0-9._-]+\$"
   if [[ $1 =~ $re_url ]]; then owner=${BASH_REMATCH[2]}
   elif [[ $1 =~ $re_slug ]]; then owner=${BASH_REMATCH[1]}
   else return 1; fi
@@ -57,7 +61,7 @@ from_folder() {
         this=9 ;;
       *.url)
         case $remote in upstream) this=3 ;; github) this=2 ;; origin) this=1 ;; *) this=0 ;; esac
-        [[ $value =~ github\.com ]] || continue ;;
+        [[ $value =~ [Gg]it[Hh]ub\.com ]] || continue ;;
     esac
     if [ "$this" -gt "$rank" ] || [ -z "$best" ]; then best=$remote; rank=$this; fi
   done < <(git config --get-regexp '^remote\..*\.(url|gh-resolved)$' 2>/dev/null)
@@ -72,19 +76,57 @@ from_text() {
   else return 1; fi
 }
 
-for_api() {
-  local path='' skip='' arg text='' re="^(https://api\.github\.com)?/?(repos|orgs|users)/($name)" field="^(owner|org|organization|login)=($name)\$"
+# Sets value_flags to the flags of this command that take a value, as value-flags lists them from gh's own help. A command
+# gh's help does not name (an alias, an extension) gets every command's.
+value_flags=
+load_value_flags() {
+  local command flags best='' known='' words=" $* "
+  while IFS='|' read -r command flags; do
+    value_flags="$value_flags$flags"
+    if [[ $words == " $command "* ]] && [ "${#command}" -gt "${#best}" ]; then best=$command; known=" $flags"; fi
+  done < "$self/value-flags"
+  if [ -n "$best" ]; then value_flags=$known; else value_flags=" $value_flags"; fi
+}
+
+# Sorts the arguments into plain ones and flags: plain[], and flag_names[] with flag_values[] beside it, by the flag's long
+# name. A flag's value is never taken for a plain argument.
+plain=() flag_names=() flag_values=()
+sort_arguments() {
+  local arg long pending='' only_plain='' words=''
+  # The command's words come first; -R may stand among them.
   for arg in "$@"; do
-    if [ -n "$skip" ]; then
-      [ "$skip" = field ] && { [[ $arg =~ $field ]] && owner=${BASH_REMATCH[2]}; text="$text $arg"; }
-      skip=; continue
+    [ -n "$pending" ] && { pending=; continue; }
+    case $arg in -R | --repo) pending=1 ;; -*) ;; *) words="$words $arg" ;; esac
+  done
+  # shellcheck disable=SC2086 # split on purpose
+  load_value_flags $words
+  value_flags="$value_flags -R/--repo "
+  pending=
+  for arg in "$@"; do
+    if [ -n "$pending" ]; then
+      flag_names+=("$pending"); flag_values+=("$arg"); pending=
+    elif [ -n "$only_plain" ]; then plain+=("$arg")
+    else
+      case $arg in
+        --) only_plain=1 ;;
+        --*=*) long=${arg%%=*}; flag_names+=("${long#--}"); flag_values+=("${arg#*=}") ;;
+        --*) [[ $value_flags == *"/$arg "* ]] && pending=${arg#--} ;;
+        -?*)
+          long=${value_flags#*" ${arg:0:2}/--"}
+          [ "$long" = "$value_flags" ] && continue
+          long=${long%% *}
+          if [ "${#arg}" = 2 ]; then pending=$long; else arg=${arg:2}; flag_names+=("$long"); flag_values+=("${arg#=}"); fi ;;
+        *) plain+=("$arg") ;;
+      esac
     fi
-    case $arg in
-      -f | -F | --field | --raw-field) skip=field ;;
-      --field=* | --raw-field=*) arg=${arg#*=}; [[ $arg =~ $field ]] && owner=${BASH_REMATCH[2]}; text="$text $arg" ;;
-      -X | --method | -H | --header | -q | --jq | -t | --template | --input | --cache | --hostname | -p | --preview) skip=value ;;
-      -*) ;;
-      *) [ -n "$path" ] || path=$arg ;;
+  done
+}
+
+for_api() {
+  local i path=${plain[1]:-} text='' re="^(https://api\.github\.com)?/?(repos|orgs|users)/($name)" field="^(owner|org|organization|login)=($name)\$"
+  for ((i = 0; i < ${#flag_names[@]}; i++)); do
+    case ${flag_names[i]} in
+      field | raw-field) [[ ${flag_values[i]} =~ $field ]] && owner=${BASH_REMATCH[2]}; text="$text ${flag_values[i]}" ;;
     esac
   done
   case $path in
@@ -94,42 +136,30 @@ for_api() {
   esac
 }
 
-# Every other command: -R, then an address given as an argument, then the folder.
+# Every other command: a flag that names a repository or an owner, then an address given as an argument, then the folder.
 for_command() {
-  local arg take='' plain='' address='' flagged=
-  for arg in "$@"; do
-    case $take in
-      repo) take=; flagged=$arg; continue ;;
-      owner) take=; flagged=$arg/x; continue ;;
-      text) take=; continue ;;
-    esac
-    case $arg in
-      -R | --repo) take=repo ;;
-      --repo=*) flagged=${arg#*=} ;;
-      -R?*) flagged=${arg#-R} ;;
-      --owner | --org) take=owner ;;
-      --owner=* | --org=*) flagged=${arg#*=}/x ;;
-      # Text that may itself hold an address or a flag.
-      -b | --body | --title | --notes | --subject | -q | --jq | --template | -F | --body-file | --notes-file) take=text ;;
-      -t) take=text ;;
-      -*) ;;
-      https://github.com/*) [ -n "$address" ] || address=$arg ;;
-      *) plain="$plain$arg"$'\n' ;;
+  local i arg
+  for ((i = 0; i < ${#flag_names[@]}; i++)); do
+    arg=${flag_values[i]%%,*}
+    case ${flag_names[i]} in
+      repo) from_repo "$arg"; return ;;
+      owner | org) from_repo "$arg/x"; return ;;
     esac
   done
-  if [ -n "$flagged" ]; then from_repo "$flagged"; return; fi
-  if [ -n "$address" ]; then from_repo "$address"; return; fi
-  case $1 in
-    search) from_text "$plain"; return ;;
+  for arg in ${plain[@]+"${plain[@]}"}; do
+    [[ $arg == https://github.com/* ]] && { from_repo "$arg"; return; }
+  done
+  case ${plain[0]:-} in
+    search) from_text "${plain[*]}"; return ;;
     repo)
       # `gh repo view o/r`, `clone o/r`, `list o`. Without one, list and clone are about the signed-in person.
-      arg=$(printf '%s' "$plain" | sed -n 3p)
+      arg=${plain[2]:-}
       if [ -n "$arg" ]; then
-        from_repo "$arg" || { [ "${2:-}" = list ] && from_repo "$arg/x"; }
+        from_repo "$arg" || { [ "${plain[1]}" = list ] && from_repo "$arg/x"; }
         [ -n "$owner" ] && return
       fi
-      case ${2:-} in list | clone | create) return ;; esac ;;
-    gist | ssh-key | gpg-key | config | alias | extension | status | org | codespace | completion | version | --version | help | --help) return ;;
+      case ${plain[1]:-} in list | clone | create) return ;; esac ;;
+    gist | ssh-key | gpg-key | config | alias | extension | status | org | codespace | completion | version | help | '') return ;;
   esac
   from_folder
 }
@@ -150,21 +180,22 @@ git_credential() {
 # The owner's sign-in folder, whatever case the owner was typed in.
 folder_of() {
   local folder
+  shopt -s nocasematch
   for folder in "$owners"/*/; do
     folder=${folder%/}
-    [[ ${folder##*/} == "$1" ]] && [ -f "$folder/hosts.yml" ] && { printf '%s' "$folder"; return; }
+    [[ ${folder##*/} == "$1" ]] && has_sign_in "$folder" && { printf '%s' "$folder"; return; }
   done
 }
 
 case ${1:-} in
   '') exec "$real" ;;
-  api) shift; for_api "$@"; set -- api "$@" ;;
+  api) sort_arguments "$@"; for_api ;;
   auth)
     case ${2:-} in
       git-credential) [ "${3:-}" = get ] && git_credential "$@" ;;
       token) from_folder ;;
     esac ;;
-  *) for_command "$@" ;;
+  *) sort_arguments "$@"; for_command ;;
 esac
 
 if [ -n "$owner" ]; then
@@ -174,7 +205,7 @@ fi
 
 # Fine-grained tokens cannot call the Checks API, which `gh pr checks` needs. pr-checks reads the same checks from
 # commit statuses and Actions jobs. Delete this and pr-checks when GitHub closes the gap (README.md, "Checks").
-if [ "${1:-} ${2:-}" = 'pr checks' ] && [[ " $* " != *' --web '* && " $* " != *' --help '* ]]; then
+if [ "${1:-} ${2:-}" = 'pr checks' ]; then
   for python in /opt/homebrew/bin/python3 /usr/bin/python3; do
     [ -x "$python" ] && { shift 2; GH_BY_OWNER_REAL=$real exec "$python" -I "$self/pr-checks" "$@"; }
   done

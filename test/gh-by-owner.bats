@@ -4,6 +4,7 @@
 
 setup() {
   GH_LAUNCHER="${GH_LAUNCHER:-${BATS_TEST_DIRNAME}/../tools/gh-by-owner/gh}"
+  REAL_HOME=$HOME
   HOME="$BATS_TEST_TMPDIR"
   export HOME GIT_CONFIG_NOSYSTEM=1
   unset GH_TOKEN GITHUB_TOKEN GH_CONFIG_DIR GH_REPO GH_OWNERS_DIR XDG_CONFIG_HOME
@@ -17,7 +18,7 @@ exit 0
 GH
   chmod +x "$GH_BY_OWNER_REAL"
   mkdir -p "$HOME/.config/gh-owners/acme" "$HOME/.config/gh-owners/church"
-  touch "$HOME/.config/gh-owners/acme/hosts.yml" "$HOME/.config/gh-owners/church/hosts.yml"
+  for owner in acme church; do echo 'oauth_token: x' > "$HOME/.config/gh-owners/$owner/hosts.yml"; done
   cd "$HOME"
 }
 
@@ -131,6 +132,42 @@ repo_at() { git init -q "$1"; git -C "$1" remote add "${3:-origin}" "$2"; }
   picks default pr checks 1 -R acme/app
 }
 
+@test "a flag's value is never read as the repository" {
+  repo_at here https://github.com/church/app.git; cd here
+  picks acme repo view --branch main acme/app
+  picks acme repo view -b main acme/app
+  picks acme repo list --limit 5 acme
+  picks acme repo clone -u other/fork acme/app
+  picks church pr list --search https://github.com/acme/app/pull/4
+  picks church pr list -S https://github.com/acme/app/pull/4
+  picks church pr create -r acme/team
+  picks church issue create --milestone https://github.com/acme/app/milestone/1
+  picks acme pr -R acme/app list --search https://github.com/church/app
+  picks acme secret set NAME -o acme
+  picks acme api --cache 1h repos/acme/app
+  picks acme api -fowner=acme graphql
+  picks church some-alias --search https://github.com/acme/app
+}
+
+@test "value-flags is what the installed gh's help says" {
+  local gh
+  for gh in "$REAL_HOME"/.local/share/mise/installs/gh/latest/gh_*/bin/gh $(type -aP gh); do [ -x "$gh" ] && break; done
+  [ -x "$gh" ] || skip "gh is not installed"
+  tools="${BATS_TEST_DIRNAME}/../tools/gh-by-owner"
+  "$gh" help reference 2>/dev/null | "$tools/list-value-flags" > "$HOME/now"
+  [ "$(wc -l < "$HOME/now")" -gt 200 ]
+  diff "${VALUE_FLAGS:-$tools/value-flags}" "$HOME/now"
+}
+
+@test "an owners folder with no sign-in in it is the real gh, pr checks included" {
+  for text in '' '{}'; do
+    for owner in acme church; do echo "$text" > "$HOME/.config/gh-owners/$owner/hosts.yml"; done
+    picks default pr checks 1 -R acme/app
+  done
+  for owner in acme church; do mv "$HOME/.config/gh-owners/$owner/hosts.yml" "$HOME/$owner"; done
+  picks default pr checks 1 -R acme/app
+}
+
 @test "git gets the owner's sign-in from the repository's path, in any case" {
   ask() { printf 'protocol=https\nhost=%s\npath=%s\n\n' "$1" "$2" | "$GH_LAUNCHER" auth git-credential get; }
   [ "$(ask github.com acme/app.git | head -1)" = acme ]
@@ -190,9 +227,12 @@ job_row() { printf '{"name":"%s","status":"%s","conclusion":%s,"html_url":"j","s
   checks_from "[[$(status_row 'Local CI' success),$(status_row 'Local CI' failure)]]" "[{\"jobs\":[$(job_row test completed '"success"')]}]"
   run "$GH_LAUNCHER" pr checks 1 -R acme/app
   [ "$status" = 0 ]
-  [ "$output" = "$(printf 'Local CI\tpass\t0\tu\td\ntest\tpass\t1m5s\tj\t')" ]
+  seen="gh: passed as far as this token can see; a check made by a GitHub App other than Actions is not shown"
+  [ "$("$GH_LAUNCHER" pr checks 1 -R acme/app 2>/dev/null)" = "$(printf 'Local CI\tpass\t0\tu\td\ntest\tpass\t1m5s\tj\t')" ]
+  [ "$("$GH_LAUNCHER" pr checks 1 -R acme/app 2>&1 >/dev/null)" = "$seen" ]
   checks_from "[[$(status_row 'Local CI' success)]]" "[{\"jobs\":[$(job_row test in_progress null)]}]"
   run "$GH_LAUNCHER" pr checks 1 -R acme/app; [ "$status" = 8 ]
+  if echo "$output" | grep -q "as far as"; then return 1; fi
   run "$GH_LAUNCHER" pr checks 1 -R acme/app --required; [ "$status" = 0 ]
   checks_from "[[$(status_row 'Local CI' failure)]]" "[{\"jobs\":[$(job_row test in_progress null)]}]"
   run "$GH_LAUNCHER" pr checks 1 -R acme/app; [ "$status" = 1 ]
@@ -200,4 +240,11 @@ job_row() { printf '{"name":"%s","status":"%s","conclusion":%s,"html_url":"j","s
   checks_from "[[]]" '[{"jobs":[]}]'
   run "$GH_LAUNCHER" pr checks 1 -R acme/app; [ "$status" = 1 ]
   [ "$output" = "no checks reported on the 'b' branch" ]
+}
+
+@test "pr checks: what it does not know goes to the real gh unchanged" {
+  printf '#!/bin/sh\nprintf "[%%s]" "$@"\n' > "$GH_BY_OWNER_REAL"
+  for flags in -w --web '--template x' '-t x' --new-flag --help '--json nosuch'; do
+    [ "$("$GH_LAUNCHER" pr checks 1 -R acme/app $flags)" = "[pr][checks][1][-R][acme/app]$(printf '[%s]' $flags)" ] || { echo "$flags"; return 1; }
+  done
 }

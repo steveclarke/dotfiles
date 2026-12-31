@@ -3,7 +3,8 @@
 
 Same arguments, columns, JSON fields and exit codes as gh's own: 0 all passed, 1 something failed or there are no
 checks, 8 still running, and always 0 with --json. The `gh` beside this file runs it, with GH_CONFIG_DIR already set for the repository's owner.
-It does not show a check made by a GitHub App other than Actions: a fine-grained token cannot read one.
+Arguments it does not know go to the real gh. It cannot see a check made by a GitHub App other than Actions, because a
+fine-grained token cannot read one, and says so when it reports a pass.
 """
 import argparse
 import json
@@ -113,8 +114,15 @@ def show(rows, arguments):
         raise GhError('jq could not run that expression')
 
 
+class Parser(argparse.ArgumentParser):
+    """Whatever this cannot read is the real gh's to answer."""
+
+    def error(self, message):
+        os.execvp(REAL, ['gh', 'pr', 'checks', *sys.argv[1:]])
+
+
 def parse(argv):
-    parser = argparse.ArgumentParser(prog='gh pr checks', description=__doc__, allow_abbrev=False)
+    parser = Parser(prog='gh pr checks', add_help=False, allow_abbrev=False)
     parser.add_argument('pr', nargs='?')
     parser.add_argument('-R', '--repo')
     parser.add_argument('--json', type=lambda text: text.split(','))
@@ -124,9 +132,8 @@ def parse(argv):
     parser.add_argument('-i', '--interval', type=int, default=10)
     parser.add_argument('--required', action='store_true')
     arguments = parser.parse_args(argv)
-    unknown = set(arguments.json or []) - set(FIELDS)
-    if unknown:
-        parser.error(f'unknown JSON field: {", ".join(sorted(unknown))}. Available fields: {", ".join(FIELDS)}')
+    if set(arguments.json or []) - set(FIELDS):
+        parser.error('a JSON field this does not have')
     return arguments
 
 
@@ -148,6 +155,8 @@ def main(argv):
             break
         time.sleep(arguments.interval)
     show(rows, arguments)
+    if exit_code(rows) == 0:
+        print('gh: passed as far as this token can see; a check made by a GitHub App other than Actions is not shown', file=sys.stderr)
     return 0 if arguments.json else exit_code(rows)
 
 
