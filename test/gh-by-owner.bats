@@ -140,6 +140,9 @@ repo_at() { git init -q "$1"; git -C "$1" remote add "${3:-origin}" "$2"; }
   picks acme repo clone -u other/fork acme/app
   picks church pr list --search https://github.com/acme/app/pull/4
   picks church pr list -S https://github.com/acme/app/pull/4
+  picks church pr list -dS https://github.com/acme/app/pull/4
+  picks church pr list -dShttps://github.com/acme/app/pull/4
+  picks acme pr list -dR acme/app
   picks church pr create -r acme/team
   picks church issue create --milestone https://github.com/acme/app/milestone/1
   picks acme pr -R acme/app list --search https://github.com/church/app
@@ -157,6 +160,23 @@ repo_at() { git init -q "$1"; git -C "$1" remote add "${3:-origin}" "$2"; }
   "$gh" help reference 2>/dev/null | "$tools/list-value-flags" > "$HOME/now"
   [ "$(wc -l < "$HOME/now")" -gt 200 ]
   diff "${VALUE_FLAGS:-$tools/value-flags}" "$HOME/now"
+}
+
+@test "an address finds its owner in any case" {
+  repo_at here https://github.com/church/app.git; cd here
+  picks acme pr view https://GitHub.com/acme/app/pull/4
+  picks acme pr view HTTPS://GITHUB.COM/ACME/app/pull/4
+  picks acme repo view GitHub.com/Acme/app
+  picks acme api https://API.GitHub.com/repos/acme/app
+  repo_at there https://GitHub.com/acme/app.git; cd there
+  picks acme pr list
+}
+
+@test "a sign-in whose token is in the system's keyring counts" {
+  for owner in acme church; do
+    printf 'github.com:\n    users:\n        steveclarke:\n    user: steveclarke\n' > "$HOME/.config/gh-owners/$owner/hosts.yml"
+  done
+  picks acme pr list -R acme/app
 }
 
 @test "an owners folder with no sign-in in it is the real gh, pr checks included" {

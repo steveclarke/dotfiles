@@ -29,8 +29,9 @@ real_gh() {
 real=$(real_gh)
 [ -n "$real" ] || { echo "gh: the real gh is not installed (looked in mise and on PATH)" >&2; exit 127; }
 
-# A sign-in file that holds a token; `gh auth logout` leaves an empty one behind.
-has_sign_in() { [ -f "$1/hosts.yml" ] && [[ $(<"$1/hosts.yml") == *oauth_token:* ]]; }
+# A sign-in file that names a person, its token beside the name or in the system's keyring; `gh auth logout` leaves an empty
+# file behind.
+has_sign_in() { [ -f "$1/hosts.yml" ] && [[ $(<"$1/hosts.yml") =~ (oauth_token|user): ]]; }
 
 active=
 for folder in "$owners"/*/; do has_sign_in "${folder%/}" && { active=1; break; }; done
@@ -38,12 +39,14 @@ if [ -z "$active" ] || [ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}${GH_CONFIG_DIR:-}" ]
   exec "$real" "$@"
 fi
 
+# Addresses and owners' names are the same in any case; flags are not (sort_arguments).
+shopt -s nocasematch
 name='[A-Za-z0-9][A-Za-z0-9-]*'
 owner=
 
 # OWNER/REPO, HOST/OWNER/REPO or a github.com address: sets owner.
 from_repo() {
-  local re_url="[Gg]it[Hh]ub\.com(:[0-9]+)?[:/]+($name)(/|\$)" re_slug="^($name)/[A-Za-z0-9._-]+\$"
+  local re_url="github\.com(:[0-9]+)?[:/]+($name)(/|\$)" re_slug="^($name)/[A-Za-z0-9._-]+\$"
   if [[ $1 =~ $re_url ]]; then owner=${BASH_REMATCH[2]}
   elif [[ $1 =~ $re_slug ]]; then owner=${BASH_REMATCH[1]}
   else return 1; fi
@@ -61,7 +64,7 @@ from_folder() {
         this=9 ;;
       *.url)
         case $remote in upstream) this=3 ;; github) this=2 ;; origin) this=1 ;; *) this=0 ;; esac
-        [[ $value =~ [Gg]it[Hh]ub\.com ]] || continue ;;
+        [[ $value =~ github\.com ]] || continue ;;
     esac
     if [ "$this" -gt "$rank" ] || [ -z "$best" ]; then best=$remote; rank=$this; fi
   done < <(git config --get-regexp '^remote\..*\.(url|gh-resolved)$' 2>/dev/null)
@@ -92,7 +95,8 @@ load_value_flags() {
 # name. A flag's value is never taken for a plain argument.
 plain=() flag_names=() flag_values=()
 sort_arguments() {
-  local arg long pending='' only_plain='' words=''
+  local arg long letters pending='' only_plain='' words=''
+  shopt -u nocasematch
   # The command's words come first; -R may stand among them.
   for arg in "$@"; do
     [ -n "$pending" ] && { pending=; continue; }
@@ -112,14 +116,20 @@ sort_arguments() {
         --*=*) long=${arg%%=*}; flag_names+=("${long#--}"); flag_values+=("${arg#*=}") ;;
         --*) [[ $value_flags == *"/$arg "* ]] && pending=${arg#--} ;;
         -?*)
-          long=${value_flags#*" ${arg:0:2}/--"}
-          [ "$long" = "$value_flags" ] && continue
-          long=${long%% *}
-          if [ "${#arg}" = 2 ]; then pending=$long; else arg=${arg:2}; flag_names+=("$long"); flag_values+=("${arg#=}"); fi ;;
+          # Letters joined together: on/off flags, until one takes the rest, or the next argument, as its value.
+          letters=${arg#-}
+          while [ -n "$letters" ]; do
+            long=${value_flags#*" -${letters:0:1}/--"}; letters=${letters:1}
+            [ "$long" = "$value_flags" ] && continue
+            long=${long%% *}
+            if [ -n "$letters" ]; then flag_names+=("$long"); flag_values+=("${letters#=}"); else pending=$long; fi
+            break
+          done ;;
         *) plain+=("$arg") ;;
       esac
     fi
   done
+  shopt -s nocasematch
 }
 
 for_api() {
@@ -180,7 +190,6 @@ git_credential() {
 # The owner's sign-in folder, whatever case the owner was typed in.
 folder_of() {
   local folder
-  shopt -s nocasematch
   for folder in "$owners"/*/; do
     folder=${folder%/}
     [[ ${folder##*/} == "$1" ]] && has_sign_in "$folder" && { printf '%s' "$folder"; return; }
