@@ -29,7 +29,9 @@ node = "lts"
 pnpm = "12"
 python = "latest"
 ruby = "4"
-gcloud = "596.0.2"
+# kubectl signs in to Google clusters through this component. Listed here, it
+# comes with every new gcloud version (https://github.com/jdx/vfox-gcloud).
+gcloud = { version = "596.0.2", components = ["gke-gcloud-auth-plugin"] }
 kubectl = "1.38.0"
 sentry-cli = "latest"
 typst = "0.15.1"
