@@ -1,0 +1,27 @@
+#!/usr/bin/awk -f
+# gh help reference | list-value-flags > value-flags
+# One line per gh command and alias, with each flag that takes a value as short/long: "pr list|-a/--assignee /--app ".
+# In gh's reference such a flag is followed by a space and the value's name; an on/off flag by [=true|false].
+function flush(  i) {
+  for (i = 1; i <= names; i++) print name[i] "|" flags
+  names = 0; flags = ""; aliases = 0
+}
+/^###* gh / {
+  flush()
+  sub(/^#+ gh /, ""); sub(/ ?[<\[{(].*/, "")
+  name[names = 1] = $0
+  next
+}
+/^Aliases$/ { aliases = 1; next }
+aliases && /^gh / {
+  count = split($0, listed, /, */)
+  for (i = 1; i <= count; i++) { sub(/^gh /, "", listed[i]); name[++names] = listed[i] }
+  next
+}
+match($0, /^ +(-[A-Za-z0-9], )?--[a-z0-9-]+ [^ ]/) {
+  short = $1 ~ /^--/ ? "" : substr($1, 1, 2)
+  long = short == "" ? $1 : $2
+  # Two spaces after the name start the description: the flag takes no value.
+  flags = flags short "/" long " "
+}
+END { flush() }

@@ -3,7 +3,9 @@ bun = "latest"
 claude = "latest"
 codex = "latest"
 dotnet = "latest"
-gh = "latest"
+# The launcher picks the sign-in for the repository's owner and runs the real gh, the second one
+# (tools/gh-by-owner/README.md). It does nothing on a machine with no ~/.config/gh-owners.
+gh = ["path:~/.local/share/dotfiles/tools/gh-by-owner", "latest"]
 go = "latest"
 # Java 21 LTS, not latest: AGP 9 / Gradle / Android CLI need 21.
 java = "27"

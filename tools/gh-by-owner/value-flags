@@ -1,0 +1,302 @@
+agent-task|
+agent-tasks|
+agent|
+agents|
+agent-task create|-b/--base -a/--custom-agent -F/--from-file 
+agent-task list|-q/--jq /--json -L/--limit -t/--template 
+agent-task view|-q/--jq /--json -t/--template 
+alias|
+alias delete|
+alias import|
+alias list|
+alias ls|
+alias set|
+api|/--cache -F/--field -H/--header /--hostname /--input -q/--jq -X/--method -p/--preview -f/--raw-field -t/--template 
+attestation|
+at|
+attestation download|-d/--digest-alg /--hostname -L/--limit -o/--owner /--predicate-type -R/--repo 
+attestation trusted-root|/--hostname /--tuf-root /--tuf-url 
+attestation verify|-b/--bundle /--cert-identity -i/--cert-identity-regex /--cert-oidc-issuer /--custom-trusted-root -d/--digest-alg /--format /--hostname -q/--jq -L/--limit -o/--owner /--predicate-type -R/--repo /--signer-digest /--signer-repo /--signer-workflow /--source-digest /--source-ref -t/--template 
+auth|
+auth login|-p/--git-protocol -h/--hostname -s/--scopes 
+auth logout|-h/--hostname -u/--user 
+auth refresh|-h/--hostname -r/--remove-scopes -s/--scopes 
+auth setup-git|-h/--hostname 
+auth status|-h/--hostname /--jq /--json /--template 
+auth switch|-h/--hostname -u/--user 
+auth token|-h/--hostname -u/--user 
+browse|-b/--branch -c/--commit 
+cache|
+cache delete|-r/--ref 
+cache list|-q/--jq /--json -k/--key -L/--limit -O/--order -r/--ref -S/--sort -t/--template 
+cache ls|-q/--jq /--json -k/--key -L/--limit -O/--order -r/--ref -S/--sort -t/--template 
+co|
+codespace|
+cs|
+codespace code|-c/--codespace -R/--repo /--repo-owner 
+codespace cp|-c/--codespace -p/--profile -R/--repo /--repo-owner 
+codespace create|-b/--branch /--devcontainer-path -d/--display-name /--idle-timeout -l/--location -m/--machine -R/--repo /--retention-period 
+codespace delete|-c/--codespace /--days -o/--org -R/--repo /--repo-owner -u/--user 
+codespace edit|-c/--codespace -d/--display-name -m/--machine -R/--repo /--repo-owner 
+codespace jupyter|-c/--codespace -R/--repo /--repo-owner 
+codespace list|-q/--jq /--json -L/--limit -o/--org -R/--repo -t/--template -u/--user 
+codespace ls|-q/--jq /--json -L/--limit -o/--org -R/--repo -t/--template -u/--user 
+cs ls|-q/--jq /--json -L/--limit -o/--org -R/--repo -t/--template -u/--user 
+codespace logs|-c/--codespace -R/--repo /--repo-owner 
+codespace ports|-c/--codespace -q/--jq /--json -R/--repo /--repo-owner -t/--template 
+codespace ports forward|
+codespace ports visibility|
+codespace rebuild|-c/--codespace -R/--repo /--repo-owner 
+codespace ssh|-c/--codespace /--debug-file /--profile -R/--repo /--repo-owner /--server-port 
+codespace stop|-c/--codespace -o/--org -R/--repo /--repo-owner -u/--user 
+codespace view|-c/--codespace -q/--jq /--json -R/--repo /--repo-owner -t/--template 
+completion -s|-s/--shell 
+config|
+config clear-cache|
+config get|-h/--host 
+config list|-h/--host 
+config ls|-h/--host 
+config set|-h/--host 
+copilot|
+discussion|
+discussion comment|-b/--body -F/--body-file 
+discussion create|-b/--body -F/--body-file -c/--category -l/--label -t/--title 
+discussion edit|/--add-label -b/--body -F/--body-file -c/--category /--remove-label -t/--title 
+discussion list|/--after -A/--author -c/--category -q/--jq /--json -l/--label -L/--limit /--order -S/--search /--sort -s/--state -t/--template 
+discussion ls|/--after -A/--author -c/--category -q/--jq /--json -l/--label -L/--limit /--order -S/--search /--sort -s/--state -t/--template 
+discussion view|/--after -q/--jq /--json -L/--limit /--order -t/--template 
+event|
+event listen|/--count /--event -q/--jq /--resource /--subscription -t/--template /--timeout 
+event subscription|
+event subscription create|/--event -q/--jq /--json /--resource -t/--template 
+event subscription delete|
+event subscription list|-q/--jq /--json -L/--limit -t/--template 
+event subscription ls|-q/--jq /--json -L/--limit -t/--template 
+event subscription view|-q/--jq /--json -t/--template 
+extension|
+extensions|
+ext|
+extension browse|
+extension create|/--hash-algorithm /--precompiled 
+extension exec|
+extension install|/--pin 
+extension list|
+ext ls|
+extension ls|
+extensions ls|
+extension remove|
+ext uninstall|
+extension uninstall|
+extensions uninstall|
+extension search|-q/--jq /--json /--license -L/--limit /--order /--owner /--sort -t/--template 
+extension upgrade|
+gist|
+gist clone|
+gist create|-d/--desc -f/--filename 
+gist new|-d/--desc -f/--filename 
+gist delete|
+gist edit|-a/--add -d/--desc -f/--filename -r/--remove 
+gist list|/--filter -L/--limit 
+gist ls|/--filter -L/--limit 
+gist rename|
+gist view|-f/--filename 
+gpg-key|
+gpg-key add|-t/--title 
+gpg-key delete|
+gpg-key list|
+gpg-key ls|
+issue|
+issue artifact|
+issue artifact create|/--attach -b/--body -F/--body-file /--name /--type 
+issue artifact new|/--attach -b/--body -F/--body-file /--name /--type 
+issue artifact delete|
+issue artifact download|-D/--dir -O/--output /--version 
+issue artifact edit|/--attach -b/--body -F/--body-file /--name /--restore-version 
+issue artifact list|-q/--jq /--json -L/--limit -t/--template /--type 
+issue artifact ls|-q/--jq /--json -L/--limit -t/--template /--type 
+issue artifact view|-q/--jq /--json -t/--template /--version 
+issue close|-c/--comment /--duplicate-of -r/--reason 
+issue comment|/--attach -b/--body -F/--body-file 
+issue create|-a/--assignee /--attach /--blocked-by /--blocking -b/--body -F/--body-file -l/--label -m/--milestone /--parent -p/--project /--recover -T/--template -t/--title /--type 
+issue new|-a/--assignee /--attach /--blocked-by /--blocking -b/--body -F/--body-file -l/--label -m/--milestone /--parent -p/--project /--recover -T/--template -t/--title /--type 
+issue delete|
+issue develop|-b/--base /--branch-repo -n/--name /--worktree 
+issue edit|/--add-assignee /--add-blocked-by /--add-blocking /--add-label /--add-project /--add-sub-issue /--attach -b/--body -F/--body-file -m/--milestone /--parent /--remove-assignee /--remove-blocked-by /--remove-blocking /--remove-label /--remove-project /--remove-sub-issue -t/--title /--type 
+issue list|/--app -a/--assignee -A/--author -q/--jq /--json -l/--label -L/--limit /--mention -m/--milestone -S/--search -s/--state -t/--template /--type 
+issue ls|/--app -a/--assignee -A/--author -q/--jq /--json -l/--label -L/--limit /--mention -m/--milestone -S/--search -s/--state -t/--template /--type 
+issue lock|-r/--reason 
+issue pin|
+issue reopen|-c/--comment 
+issue status|-q/--jq /--json -t/--template 
+issue transfer|
+issue unlock|
+issue unpin|
+issue view|-q/--jq /--json -t/--template 
+label|
+label clone|
+label create|-c/--color -d/--description 
+label delete|
+label edit|-c/--color -d/--description -n/--name 
+label list|-q/--jq /--json -L/--limit /--order -S/--search /--sort -t/--template 
+label ls|-q/--jq /--json -L/--limit /--order -S/--search /--sort -t/--template 
+licenses|
+org|
+org list|-L/--limit 
+org ls|-L/--limit 
+pr|-R/--repo 
+pr checkout|-b/--branch /--worktree 
+pr co|-b/--branch /--worktree 
+pr checks|-i/--interval -q/--jq /--json -t/--template 
+pr close|-c/--comment 
+pr comment|/--attach -b/--body -F/--body-file 
+pr create|-a/--assignee /--attach -B/--base -b/--body -F/--body-file -H/--head -l/--label -m/--milestone -p/--project /--recover -r/--reviewer -T/--template -t/--title 
+pr new|-a/--assignee /--attach -B/--base -b/--body -F/--body-file -H/--head -l/--label -m/--milestone -p/--project /--recover -r/--reviewer -T/--template -t/--title 
+pr diff|/--color -e/--exclude 
+pr edit|/--add-assignee /--add-label /--add-project /--add-reviewer /--attach -B/--base -b/--body -F/--body-file -m/--milestone /--remove-assignee /--remove-label /--remove-project /--remove-reviewer -t/--title 
+pr list|/--app -a/--assignee -A/--author -B/--base -H/--head -q/--jq /--json -l/--label -L/--limit -S/--search -s/--state -t/--template 
+pr ls|/--app -a/--assignee -A/--author -B/--base -H/--head -q/--jq /--json -l/--label -L/--limit -S/--search -s/--state -t/--template 
+pr lock|-r/--reason 
+pr merge|-A/--author-email -b/--body -F/--body-file /--match-head-commit -t/--subject 
+pr ready|
+pr reopen|-c/--comment 
+pr revert|-b/--body -F/--body-file -t/--title 
+pr review|/--attach -b/--body -F/--body-file 
+pr status|-q/--jq /--json -t/--template 
+pr unlock|
+pr update-branch|
+pr view|-q/--jq /--json -t/--template 
+preview|
+preview prompter|
+project|
+project close|/--format -q/--jq /--owner -t/--template 
+project copy|/--format -q/--jq /--source-owner /--target-owner -t/--template /--title 
+project create|/--format -q/--jq /--owner -t/--template /--title 
+project delete|/--format -q/--jq /--owner -t/--template 
+project edit|-d/--description /--format -q/--jq /--owner /--readme -t/--template /--title /--visibility 
+project field-create|/--data-type /--format -q/--jq /--name /--owner /--single-select-options -t/--template 
+project field-delete|/--format /--id -q/--jq -t/--template 
+project field-list|/--format -q/--jq -L/--limit /--owner -t/--template 
+project item-add|/--format -q/--jq /--owner -t/--template /--url 
+project item-archive|/--format /--id -q/--jq /--owner -t/--template 
+project item-create|/--body /--format -q/--jq /--owner -t/--template /--title 
+project item-delete|/--format /--id -q/--jq /--owner -t/--template 
+project item-edit|/--body /--date /--field /--field-id /--format /--id /--iteration-id -q/--jq /--number /--owner /--project-id /--single-select-option-id -t/--template /--text /--title /--url /--value 
+project item-list|/--field /--field-id /--format -q/--jq -L/--limit /--owner /--query -t/--template 
+project link|/--owner -R/--repo -T/--team 
+project list|/--format -q/--jq -L/--limit /--owner -t/--template 
+project ls|/--format -q/--jq -L/--limit /--owner -t/--template 
+project mark-template|/--format -q/--jq /--owner -t/--template 
+project unlink|/--owner -R/--repo -T/--team 
+project view|/--format -q/--jq /--owner -t/--template 
+release|
+release create|/--discussion-category -n/--notes -F/--notes-file /--notes-start-tag /--target -t/--title 
+release new|/--discussion-category -n/--notes -F/--notes-file /--notes-start-tag /--target -t/--title 
+release delete|
+release delete-asset|
+release download|-A/--archive -D/--dir -O/--output -p/--pattern 
+release edit|/--discussion-category -n/--notes -F/--notes-file /--tag /--target -t/--title 
+release list|-q/--jq /--json -L/--limit -O/--order -t/--template 
+release ls|-q/--jq /--json -L/--limit -O/--order -t/--template 
+release upload|
+release verify|/--format -q/--jq -t/--template 
+release verify-asset|/--format -q/--jq -t/--template 
+release view|-q/--jq /--json -t/--template 
+repo|
+repo archive|
+repo autolink|
+repo autolink create|
+repo autolink new|
+repo autolink delete|
+repo autolink list|-q/--jq /--json -t/--template 
+repo autolink ls|-q/--jq /--json -t/--template 
+repo autolink view|-q/--jq /--json -t/--template 
+repo clone|-u/--upstream-remote-name 
+repo create|-d/--description -g/--gitignore /--hash-algorithm -h/--homepage -l/--license -r/--remote -s/--source -t/--team -p/--template 
+repo new|-d/--description -g/--gitignore /--hash-algorithm -h/--homepage -l/--license -r/--remote -s/--source -t/--team -p/--template 
+repo delete|
+repo deploy-key|
+repo deploy-key add|-t/--title 
+repo deploy-key delete|
+repo deploy-key list|-q/--jq /--json -t/--template 
+repo deploy-key ls|-q/--jq /--json -t/--template 
+repo edit|/--add-topic /--default-branch -d/--description -h/--homepage /--remove-topic /--squash-merge-commit-message /--visibility 
+repo fork|/--fork-name /--org /--remote-name 
+repo gitignore|
+repo gitignore list|
+repo gitignore ls|
+repo gitignore view|
+repo license|
+repo license list|
+repo license ls|
+repo license view|
+repo list|-q/--jq /--json -l/--language -L/--limit -t/--template /--topic /--visibility 
+repo ls|-q/--jq /--json -l/--language -L/--limit -t/--template /--topic /--visibility 
+repo read-dir|-q/--jq /--json /--ref -t/--template 
+repo read-file|-q/--jq /--json -o/--output /--ref -t/--template 
+repo rename|
+repo set-default|
+repo sync|-b/--branch -s/--source 
+repo unarchive|
+repo view|-b/--branch -q/--jq /--json -t/--template 
+ruleset|
+rs|
+ruleset check|
+ruleset list|-L/--limit -o/--org 
+rs ls|-L/--limit -o/--org 
+ruleset ls|-L/--limit -o/--org 
+ruleset view|-o/--org 
+run|
+run cancel|
+run delete|
+run download|-D/--dir -n/--name -p/--pattern 
+run list|-b/--branch -c/--commit /--created -e/--event -q/--jq /--json -L/--limit -s/--status -t/--template -u/--user -w/--workflow 
+run ls|-b/--branch -c/--commit /--created -e/--event -q/--jq /--json -L/--limit -s/--status -t/--template -u/--user -w/--workflow 
+run rerun|-j/--job 
+run view|-a/--attempt -j/--job -q/--jq /--json -t/--template 
+run watch|-i/--interval 
+search|
+search code|/--extension /--filename -q/--jq /--json /--language -L/--limit /--match /--owner -R/--repo /--size -t/--template 
+search commits|/--author /--author-date /--author-email /--author-name /--committer /--committer-date /--committer-email /--committer-name /--hash -q/--jq /--json -L/--limit /--order /--owner /--parent -R/--repo /--sort -t/--template /--tree /--visibility 
+search issues|/--app /--assignee /--author /--closed /--commenter /--comments /--created /--interactions /--involves -q/--jq /--json /--label /--language -L/--limit /--match /--mentions /--milestone /--order /--owner /--project /--reactions -R/--repo /--search-type /--sort /--state /--team-mentions -t/--template /--updated /--visibility 
+search prs|/--app /--assignee /--author -B/--base /--checks /--closed /--commenter /--comments /--created -H/--head /--interactions /--involves -q/--jq /--json /--label /--language -L/--limit /--match /--mentions /--merged-at /--milestone /--order /--owner /--project /--reactions -R/--repo /--review /--review-requested /--reviewed-by /--sort /--state /--team-mentions -t/--template /--updated /--visibility 
+search repos|/--created /--followers /--forks /--good-first-issues /--help-wanted-issues /--include-forks -q/--jq /--json /--language /--license -L/--limit /--match /--number-topics /--order /--owner /--size /--sort /--stars -t/--template /--topic /--updated /--visibility 
+secret|
+secret delete|-a/--app -e/--env -o/--org 
+secret remove|-a/--app -e/--env -o/--org 
+secret list|-a/--app -e/--env -q/--jq /--json -o/--org -t/--template 
+secret ls|-a/--app -e/--env -q/--jq /--json -o/--org -t/--template 
+secret set|-a/--app -b/--body -e/--env -f/--env-file -o/--org -r/--repos -v/--visibility 
+skill|
+skills|
+skill install|/--agent /--dir /--pin /--scope 
+skill add|/--agent /--dir /--pin /--scope 
+skills add|/--agent /--dir /--pin /--scope 
+skill list|/--agent /--dir -q/--jq /--json /--scope -t/--template 
+skill ls|/--agent /--dir -q/--jq /--json /--scope -t/--template 
+skills ls|/--agent /--dir -q/--jq /--json /--scope -t/--template 
+skill preview|
+skill show|
+skills show|
+skill publish|/--tag 
+skill search|-q/--jq /--json -L/--limit /--owner /--page -t/--template 
+skill update|/--dir 
+ssh-key|
+ssh-key add|-t/--title /--type 
+ssh-key delete|
+ssh-key list|
+ssh-key ls|
+status|-e/--exclude -o/--org 
+variable|
+variable delete|-e/--env -o/--org 
+variable remove|-e/--env -o/--org 
+variable get|-e/--env -q/--jq /--json -o/--org -t/--template 
+variable list|-e/--env -q/--jq /--json -o/--org -t/--template 
+variable ls|-e/--env -q/--jq /--json -o/--org -t/--template 
+variable set|-b/--body -e/--env -f/--env-file -o/--org -r/--repos -v/--visibility 
+workflow|
+workflow disable|
+workflow enable|
+workflow list|-q/--jq /--json -L/--limit -t/--template 
+workflow ls|-q/--jq /--json -L/--limit -t/--template 
+workflow run|-F/--field -f/--raw-field -r/--ref 
+workflow view|-r/--ref 

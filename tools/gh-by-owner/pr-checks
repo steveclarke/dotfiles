@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""gh pr checks, read from commit statuses and GitHub Actions jobs instead of the Checks API.
+
+Same arguments, columns, JSON fields and exit codes as gh's own: 0 all passed, 1 something failed or there are no
+checks, 8 still running, and always 0 with --json. The `gh` beside this file runs it, with GH_CONFIG_DIR already set for the repository's owner.
+Arguments it does not know go to the real gh. It cannot see a check made by a GitHub App other than Actions, because a
+fine-grained token cannot read one, and says so when it reports a pass.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+
+REAL = os.environ.get('GH_BY_OWNER_REAL') or 'gh'
+FIELDS = ['bucket', 'completedAt', 'description', 'event', 'link', 'name', 'startedAt', 'state', 'workflow']
+NEVER = '0001-01-01T00:00:00Z'
+# gh's own mapping of a check's state to its bucket (pkg/cmd/pr/checks/aggregate.go).
+BUCKETS = {'SUCCESS': 'pass', 'SKIPPED': 'skipping', 'NEUTRAL': 'skipping', 'ERROR': 'fail', 'FAILURE': 'fail',
+           'TIMED_OUT': 'fail', 'ACTION_REQUIRED': 'fail', 'CANCELLED': 'cancel'}
+
+
+class GhError(Exception):
+    pass
+
+
+def gh(*arguments):
+    done = subprocess.run([REAL, *arguments], capture_output=True, text=True)
+    if done.returncode:
+        raise GhError((done.stderr or done.stdout).strip())
+    return done.stdout
+
+
+def pages(path, key=None):
+    """Every item of a paged REST list."""
+    found = json.loads(gh('api', '--paginate', '--slurp', path))
+    return [item for page in found for item in (page[key] if key else page)]
+
+
+def from_statuses(repo, sha):
+    """The newest status of each context; GitHub lists the newest first."""
+    latest = {}
+    for status in pages(f'repos/{repo}/commits/{sha}/statuses?per_page=100'):
+        latest.setdefault(status['context'], status)
+    return [{'name': s['context'], 'state': s['state'].upper(), 'link': s.get('target_url') or '',
+             'description': s.get('description') or '', 'startedAt': s['created_at'], 'completedAt': NEVER,
+             'workflow': '', 'event': ''} for s in latest.values()]
+
+
+def from_actions(repo, sha):
+    """The newest job of each name, workflow and event, as gh drops repeats."""
+    latest = {}
+    for run in pages(f'repos/{repo}/actions/runs?head_sha={sha}&per_page=100', 'workflow_runs'):
+        for job in pages(f'repos/{repo}/actions/runs/{run["id"]}/jobs?filter=latest&per_page=100', 'jobs'):
+            state = (job['conclusion'] or 'pending') if job['status'] == 'completed' else job['status']
+            row = {'name': job['name'], 'state': state.upper(), 'link': job['html_url'], 'description': '',
+                   'startedAt': job.get('started_at') or NEVER, 'completedAt': job.get('completed_at') or NEVER,
+                   'workflow': run.get('name') or '', 'event': run.get('event') or ''}
+            key = (row['name'], row['workflow'], row['event'])
+            if key not in latest or row['startedAt'] > latest[key]['startedAt']:
+                latest[key] = row
+    return list(latest.values())
+
+
+def required(repo, base):
+    """The checks the base branch's rulesets require."""
+    return {check['context'] for rule in pages(f'repos/{repo}/rules/branches/{base}?per_page=100')
+            if rule['type'] == 'required_status_checks' for check in rule['parameters']['required_status_checks']}
+
+
+def checks(repo, sha, only=None):
+    rows = from_statuses(repo, sha) + from_actions(repo, sha)
+    for row in rows:
+        row['bucket'] = BUCKETS.get(row['state'], 'pending')
+    if only is not None:
+        rows = [row for row in rows if row['name'] in only]
+    order = {'fail': 0, 'pending': 1, 'cancel': 1, 'skipping': 2, 'pass': 2}
+    return sorted(rows, key=lambda row: (order[row['bucket']], row['name'], row['link']))
+
+
+def elapsed(row):
+    if NEVER in (row['startedAt'], row['completedAt']):
+        return '0'
+    clock = '%Y-%m-%dT%H:%M:%SZ'
+    seconds = int(time.mktime(time.strptime(row['completedAt'], clock)) - time.mktime(time.strptime(row['startedAt'], clock)))
+    if seconds <= 0:
+        return '0'
+    hours, minutes, seconds = seconds // 3600, seconds // 60 % 60, seconds % 60
+    return (f'{hours}h{minutes}m' if hours else f'{minutes}m' if minutes else '') + f'{seconds}s'
+
+
+def exit_code(rows):
+    # As gh: a cancelled check prints as fail and does not fail the command.
+    buckets = {row['bucket'] for row in rows}
+    return 1 if 'fail' in buckets else 8 if 'pending' in buckets else 0
+
+
+def show(rows, arguments):
+    if not arguments.json:
+        for row in rows:
+            print('\t'.join([row['name'], 'fail' if row['bucket'] == 'cancel' else row['bucket'], elapsed(row),
+                             row['link'], row['description']]))
+        return
+    text = json.dumps([{field: row[field] for field in arguments.json} for row in rows], separators=(',', ':'))
+    if not arguments.jq:
+        print(text)
+        return
+    try:
+        done = subprocess.run(['jq', '-r', arguments.jq], input=text, text=True)
+    except FileNotFoundError:
+        raise GhError('--jq needs the jq command, which is not installed') from None
+    if done.returncode:
+        raise GhError('jq could not run that expression')
+
+
+class Parser(argparse.ArgumentParser):
+    """Whatever this cannot read is the real gh's to answer."""
+
+    def error(self, message):
+        os.execvp(REAL, ['gh', 'pr', 'checks', *sys.argv[1:]])
+
+
+def parse(argv):
+    parser = Parser(prog='gh pr checks', add_help=False, allow_abbrev=False)
+    parser.add_argument('pr', nargs='?')
+    parser.add_argument('-R', '--repo')
+    parser.add_argument('--json', type=lambda text: text.split(','))
+    parser.add_argument('-q', '--jq')
+    parser.add_argument('--watch', action='store_true')
+    parser.add_argument('--fail-fast', action='store_true')
+    parser.add_argument('-i', '--interval', type=int, default=10)
+    parser.add_argument('--required', action='store_true')
+    arguments = parser.parse_args(argv)
+    if set(arguments.json or []) - set(FIELDS):
+        parser.error('a JSON field this does not have')
+    return arguments
+
+
+def main(argv):
+    arguments = parse(argv)
+    pull = json.loads(gh('pr', 'view', *([arguments.pr] if arguments.pr else []),
+                         *(['-R', arguments.repo] if arguments.repo else []),
+                         '--json', 'headRefOid,headRefName,baseRefName,url'))
+    # https://github.com/OWNER/REPO/pull/N
+    repo = '/'.join(pull['url'].split('/')[3:5])
+    only = required(repo, pull['baseRefName']) if arguments.required else None
+    while True:
+        rows = checks(repo, pull['headRefOid'], only)
+        if not rows:
+            kind = 'required checks' if arguments.required else 'checks'
+            raise GhError(f"no {kind} reported on the '{pull['headRefName']}' branch")
+        buckets = {row['bucket'] for row in rows}
+        if not arguments.watch or 'pending' not in buckets or ('fail' in buckets and arguments.fail_fast):
+            break
+        time.sleep(arguments.interval)
+    show(rows, arguments)
+    if exit_code(rows) == 0:
+        print('gh: passed as far as this token can see; a check made by a GitHub App other than Actions is not shown', file=sys.stderr)
+    return 0 if arguments.json else exit_code(rows)
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except GhError as error:
+        print(error, file=sys.stderr)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        sys.exit(2)
